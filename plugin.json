@@ -1,0 +1,37 @@
+{
+  "name": "gcal",
+  "displayName": "Google Calendar",
+  "version": "0.1.0",
+  "description": "View, search, schedule, edit, and RSVP to Google Calendar events inside Larry Agent's Third Pane with Desktop OAuth 2.0 PKCE sign-in and full Calendar MCP tools.",
+  "author": {
+    "name": "YouYeeOpenSource"
+  },
+  "homepage": "https://github.com/yujeeloo-hue/larry-gcal-plugin",
+  "logo": "assets/logo.svg",
+  "languages": ["en", "zh"],
+  "suggestedPrompts": [
+    "查看我今天和本周的 Google Calendar 日程安排",
+    "帮我找一下明天下午空闲的时间段，并创建一个 1 小时的项目同步会议",
+    "列出本周待回复的会议邀请并帮我整理议程"
+  ],
+  "i18n": {
+    "en": {
+      "displayName": "Google Calendar",
+      "description": "View, search, schedule, edit, and RSVP to Google Calendar events inside Larry Agent's Third Pane with Desktop OAuth 2.0 PKCE sign-in and full Calendar MCP tools.",
+      "suggestedPrompts": [
+        "Show my Google Calendar schedule for today and this week",
+        "Find free time tomorrow afternoon and schedule a 1-hour project sync",
+        "List my pending meeting invitations this week and summarize the agenda"
+      ]
+    },
+    "zh": {
+      "displayName": "Google Calendar",
+      "description": "在 Larry Agent 第三栏中以 Google Calendar 风格查看、搜索、创建、编辑与回复日程，支持 Desktop OAuth 2.0 PKCE 登录与完整 Calendar MCP 工具。",
+      "suggestedPrompts": [
+        "查看我今天和本周的 Google Calendar 日程安排",
+        "帮我找一下明天下午空闲的时间段，并创建一个 1 小时的项目同步会议",
+        "列出本周待回复的会议邀请并帮我整理议程"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3081 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Calendar · Larry Agent</title>
+<style>
+:root{
+  --font-ui: "Google Sans", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* ---------- Google Calendar Material 3 Light Theme ---------- */
+:root, :root[data-theme="light"]{
+  color-scheme: light;
+  --shell-bg: #f8fafd;
+  --surface: #ffffff;
+  --surface-2: #f0f4f9;
+  --surface-3: #e9eef6;
+  --surface-hover: #edf2fa;
+  --row-hover: #f1f5fb;
+  --row-selected: #c2e7ff;
+  --fg: #1f1f1f;
+  --fg-muted: #444746;
+  --fg-subtle: #747775;
+  --border: #e0e3eb;
+  --border-subtle: #ebeff5;
+  --border-strong: #c4c7c5;
+  --grid-line: #e6eaf0;
+  --accent: #0b57d0;
+  --accent-hover: #0842a0;
+  --accent-fg: #ffffff;
+  --accent-soft: #d3e3fd;
+  --accent-soft-fg: #041e49;
+  --nav-active-bg: #c2e7ff;
+  --nav-active-fg: #001d35;
+  --fab-bg: #ffffff;
+  --fab-hover: #edf1fa;
+  --fab-shadow: 0 1px 2px rgba(60,64,67,.18);
+  --search-bg: #e9eef6;
+  --search-focus: #ffffff;
+  --search-shadow: 0 1px 3px rgba(60,64,67,.22), 0 1px 2px rgba(60,64,67,.1);
+  --menu-bg: #ffffff;
+  --menu-shadow: 0 2px 8px 2px rgba(60,64,67,.14), 0 1px 2px rgba(60,64,67,.24);
+  --danger: #b3261e;
+  --danger-bg: #fce8e6;
+  --warn: #b06000;
+  --warn-bg: #fef7e0;
+  --success: #137333;
+  --success-bg: #e6f4ea;
+  --pill-bg: #edf2fc;
+  --pill-border: #c2d7fa;
+  --pill-fg: #0b57d0;
+  --now-line: #ea4335;
+  --scrim: rgba(15, 23, 42, .36);
+  --sk-a: #e9eef6;
+  --sk-b: #f4f7fb;
+}
+
+/* ---------- Google Calendar Material 3 Dark Theme ---------- */
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --shell-bg: #1b1b1b;
+  --surface: #131314;
+  --surface-2: #1e1f20;
+  --surface-3: #282a2c;
+  --surface-hover: #2a2b2d;
+  --row-hover: #212224;
+  --row-selected: #004a77;
+  --fg: #e3e3e3;
+  --fg-muted: #c4c7c5;
+  --fg-subtle: #8e918f;
+  --border: #333537;
+  --border-subtle: #252729;
+  --border-strong: #5e5e5e;
+  --grid-line: #282a2d;
+  --accent: #a8c7fa;
+  --accent-hover: #d3e3fd;
+  --accent-fg: #062e6f;
+  --accent-soft: #0842a0;
+  --accent-soft-fg: #d3e3fd;
+  --nav-active-bg: #004a77;
+  --nav-active-fg: #c2e7ff;
+  --fab-bg: #282a2c;
+  --fab-hover: #35373a;
+  --fab-shadow: 0 1px 3px rgba(0,0,0,.45);
+  --search-bg: #282a2c;
+  --search-focus: #333537;
+  --search-shadow: 0 2px 8px rgba(0,0,0,.45);
+  --menu-bg: #282a2c;
+  --menu-shadow: 0 4px 16px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06);
+  --danger: #f2b8b5;
+  --danger-bg: rgba(242,184,181,.14);
+  --warn: #fdd663;
+  --warn-bg: rgba(253,214,99,.14);
+  --success: #81c995;
+  --success-bg: rgba(129,201,149,.14);
+  --pill-bg: rgba(168,199,250,.14);
+  --pill-border: rgba(168,199,250,.32);
+  --pill-fg: #a8c7fa;
+  --now-line: #f28b82;
+  --scrim: rgba(0, 0, 0, .58);
+  --sk-a: #232528;
+  --sk-b: #1a1c1e;
+}
+
+*, *::before, *::after{ box-sizing: border-box; }
+html, body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; }
+body{
+  font: 13px/1.45 var(--font-ui);
+  background: var(--shell-bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea{ font: inherit; color: inherit; }
+button{ background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+svg{ flex: none; display: block; }
+code{ font-family: var(--font-mono); font-size: 11.5px; background: var(--surface-3); padding: 1px 5px; border-radius: 5px; }
+
+#app{
+  width: 100%; height: 100%; min-height: 0;
+  background: var(--shell-bg);
+  display: flex; flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---------- Header ---------- */
+.gc-header{
+  flex: none;
+  height: 54px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--shell-bg);
+}
+.gc-brand{
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px;
+  color: var(--fg); font-size: 16px; font-weight: 500; letter-spacing: -.01em; flex: none;
+}
+.gc-brand:hover{ background: var(--surface-hover); }
+.gc-search{
+  flex: 1; min-width: 0; height: 36px; padding: 0 6px 0 12px;
+  border-radius: 999px; background: var(--search-bg);
+  display: flex; align-items: center; gap: 8px;
+  transition: background .15s, box-shadow .15s;
+}
+.gc-search:focus-within{
+  background: var(--search-focus);
+  box-shadow: var(--search-shadow);
+}
+.gc-search input{
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  font-size: 13px; color: var(--fg);
+}
+.gc-search input::placeholder{ color: var(--fg-subtle); }
+.gc-hdr-actions{ display: flex; align-items: center; gap: 2px; flex: none; }
+
+.icon-btn{
+  width: 30px; height: 30px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--fg-muted); transition: background .12s, color .12s;
+  position: relative;
+}
+.icon-btn:hover{ background: var(--surface-hover); color: var(--fg); }
+.icon-btn.active{ background: var(--nav-active-bg); color: var(--nav-active-fg); }
+.icon-btn.sm{ width: 26px; height: 26px; }
+
+.avatar-btn{
+  width: 30px; height: 30px; border-radius: 999px; margin-left: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px; transition: background .12s;
+}
+.avatar-btn:hover{ background: var(--surface-hover); }
+.avatar{
+  width: 26px; height: 26px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 600; font-size: 11.5px; user-select: none; flex: none;
+  position: relative; overflow: hidden;
+}
+.avatar img{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* ---------- Narrow Compact Strip (< 640px) ---------- */
+.compact-nav{
+  flex: none;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.compact-nav::-webkit-scrollbar{ display: none; }
+#app.is-narrow .compact-nav{ display: flex; }
+#app.is-narrow .gc-sidebar{ display: none; }
+#app.is-narrow .wide-only{ display: none; }
+
+.fab-mini{
+  height: 30px; padding: 0 9px 0 7px; border-radius: 999px;
+  background: var(--fab-bg); color: var(--fg);
+  border: 1px solid var(--border); box-shadow: var(--fab-shadow);
+  display: inline-flex; align-items: center; gap: 4px;
+  font-weight: 500; font-size: 11.5px; line-height: 1;
+  flex: none; transition: background .12s, border-color .12s;
+}
+.fab-mini:hover{ background: var(--fab-hover); border-color: var(--border-strong); }
+
+.nav-chip{
+  height: 30px; padding: 0 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11.5px; line-height: 1; color: var(--fg-muted); white-space: nowrap; flex: none;
+  transition: background .12s, color .12s;
+}
+.nav-chip:hover{ background: var(--surface-hover); color: var(--fg); }
+.nav-chip.active{ background: var(--nav-active-bg); color: var(--nav-active-fg); font-weight: 600; }
+
+/* ---------- Body (Sidebar + Main Card) ---------- */
+.gc-body{
+  flex: 1; min-height: 0;
+  display: flex;
+  padding: 0 10px 10px;
+  gap: 10px;
+  position: relative;
+}
+#app.is-narrow .gc-body{ padding: 0 8px 8px; }
+
+/* Wide Left Rail (>= 640px) */
+.gc-sidebar{
+  width: 210px; flex: none;
+  display: flex; flex-direction: column;
+  padding: 2px 2px 4px;
+  overflow-y: auto;
+  gap: 12px;
+}
+.fab{
+  width: 100%; height: 36px; padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fab-bg); color: var(--fg);
+  border: 1px solid var(--border); box-shadow: var(--fab-shadow);
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 500; line-height: 1;
+  transition: background .12s, border-color .12s;
+}
+.fab:hover{ background: var(--fab-hover); border-color: var(--border-strong); }
+
+/* Mini Month Calendar */
+.mini-cal{
+  padding: 6px 4px;
+}
+.mini-head{
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px 6px;
+}
+.mini-title{ font-size: 12.5px; font-weight: 600; color: var(--fg); }
+.mini-grid{
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; text-align: center;
+}
+.mini-dow{
+  font-size: 10px; font-weight: 600; color: var(--fg-subtle);
+  height: 22px; display: flex; align-items: center; justify-content: center;
+}
+.mini-day{
+  height: 26px; width: 26px; margin: 0 auto; border-radius: 999px;
+  font-size: 11px; color: var(--fg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; transition: background .1s;
+}
+.mini-day:hover{ background: var(--surface-hover); }
+.mini-day.other{ color: var(--fg-subtle); opacity: .55; }
+.mini-day.selected{ background: var(--nav-active-bg); color: var(--nav-active-fg); font-weight: 600; }
+.mini-day.today{ background: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.mini-dot{
+  width: 4px; height: 4px; border-radius: 999px; background: var(--accent);
+  position: absolute; bottom: 2px;
+}
+.mini-day.today .mini-dot{ background: var(--accent-fg); }
+
+/* Calendar List Section */
+.cal-sec{ display: flex; flex-direction: column; gap: 2px; }
+.cal-sec-head{
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 8px; font-size: 11.5px; font-weight: 600; color: var(--fg-muted);
+}
+.cal-item{
+  width: 100%; min-height: 30px; padding: 4px 8px; border-radius: 8px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px; color: var(--fg);
+  transition: background .1s;
+}
+.cal-item:hover{ background: var(--surface-hover); }
+.cal-check{
+  width: 15px; height: 15px; border-radius: 4px; flex: none;
+  border: 2px solid var(--border-strong);
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; transition: background .12s, border-color .12s;
+}
+.cal-name{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ro{ font-size: 10px; color: var(--fg-subtle); }
+
+/* Main Rounded Card */
+.gc-main{
+  flex: 1; min-width: 0; min-height: 0;
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Date Navigation Toolbar */
+.gc-toolbar{
+  flex: none;
+  padding: 9px 14px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.today-btn{
+  height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: transparent;
+  font-size: 12px; font-weight: 500; color: var(--fg);
+  white-space: nowrap; flex: none;
+  transition: background .12s;
+}
+.today-btn:hover{ background: var(--surface-hover); }
+.nav-arrows{ display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.period-title{
+  flex: 1; min-width: 0;
+  font-size: 15px; font-weight: 600; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.view-seg{
+  display: inline-flex; padding: 2px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); flex: none;
+}
+.view-seg button{
+  height: 26px; padding: 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; color: var(--fg-muted);
+  transition: background .12s, color .12s;
+}
+.view-seg button:hover{ color: var(--fg); }
+.view-seg button.active{
+  background: var(--nav-active-bg); color: var(--nav-active-fg); font-weight: 600;
+}
+
+/* Search Banner */
+.search-banner{
+  flex: none; padding: 7px 14px; background: var(--surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--fg-muted);
+}
+
+/* ---------- Agenda / Schedule View ---------- */
+.gc-scroll{ flex: 1; min-height: 0; overflow-y: auto; }
+.agenda-wrap{ padding: 6px 12px 16px; display: flex; flex-direction: column; gap: 4px; }
+.agenda-day{
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--border-subtle);
+}
+.agenda-day:last-child{ border-bottom: 0; }
+.agenda-date-col{
+  display: flex; flex-direction: column; align-items: center; padding-top: 2px; gap: 2px;
+}
+.agenda-dow{ font-size: 10.5px; font-weight: 600; color: var(--fg-subtle); text-transform: uppercase; }
+.agenda-num{
+  width: 32px; height: 32px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 500; color: var(--fg);
+}
+.agenda-day.is-today .agenda-dow{ color: var(--accent); }
+.agenda-day.is-today .agenda-num{ background: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.agenda-month-tag{ font-size: 10px; color: var(--fg-subtle); }
+.agenda-events{ display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.agenda-card{
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 10px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border-subtle);
+  cursor: pointer; transition: background .1s, border-color .1s;
+  position: relative;
+}
+.agenda-card:hover{ background: var(--row-hover); border-color: var(--border); }
+.agenda-card.selected{ background: var(--row-selected); border-color: var(--accent); }
+.agenda-card.declined{ opacity: .55; }
+.agenda-card.declined .agenda-title{ text-decoration: line-through; }
+.agenda-card.needs-action{ border-style: dashed; }
+.agenda-bar{ width: 4px; align-self: stretch; border-radius: 4px; flex: none; }
+.agenda-body{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.agenda-top{ display: flex; align-items: center; gap: 6px; min-width: 0; }
+.agenda-title{
+  font-size: 13px; font-weight: 500; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.agenda-meta{
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: 11.5px; color: var(--fg-muted);
+}
+.agenda-time{ font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agenda-actions{ display: flex; align-items: center; gap: 2px; flex: none; }
+.agenda-card .hover-only{ opacity: 0; transition: opacity .12s; }
+.agenda-card:hover .hover-only, .agenda-card.selected .hover-only{ opacity: 1; }
+
+.meet-chip{
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 20px; padding: 0 7px; border-radius: 999px;
+  background: var(--pill-bg); color: var(--pill-fg); border: 1px solid var(--pill-border);
+  font-size: 10.5px; font-weight: 500;
+}
+.rsvp-pill{
+  font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 6px;
+}
+.rsvp-pill.accepted{ background: var(--success-bg); color: var(--success); }
+.rsvp-pill.tentative{ background: var(--warn-bg); color: var(--warn); }
+.rsvp-pill.declined{ background: var(--danger-bg); color: var(--danger); }
+.rsvp-pill.needsAction{ background: var(--pill-bg); color: var(--pill-fg); }
+
+.inline-rsvp{
+  display: flex; align-items: center; gap: 4px; margin-top: 4px;
+}
+.rsvp-mini{
+  height: 22px; padding: 0 8px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface);
+  font-size: 11px; font-weight: 500; color: var(--fg);
+  transition: background .1s;
+}
+.rsvp-mini:hover{ background: var(--surface-hover); }
+
+/* ---------- Day & Week Time Grid ---------- */
+.time-view{ flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.time-scroll-x{ flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-x: auto; overflow-y: hidden; }
+.time-inner{ display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#app.is-narrow .time-inner.is-week{ min-width: 490px; }
+
+.time-header{
+  flex: none; display: grid; border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+.time-gutter-hd{
+  width: 52px; display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 4px; font-size: 10px; color: var(--fg-subtle);
+}
+.day-hd-cell{
+  padding: 6px 4px; text-align: center; border-left: 1px solid var(--grid-line);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  cursor: pointer; transition: background .1s;
+}
+.day-hd-cell:hover{ background: var(--surface-hover); }
+.day-hd-dow{ font-size: 10.5px; font-weight: 600; color: var(--fg-subtle); text-transform: uppercase; }
+.day-hd-num{
+  width: 28px; height: 28px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 500; color: var(--fg);
+}
+.day-hd-cell.is-today .day-hd-dow{ color: var(--accent); }
+.day-hd-cell.is-today .day-hd-num{ background: var(--accent); color: var(--accent-fg); font-weight: 700; }
+
+.allday-row{
+  flex: none; display: grid; border-bottom: 1px solid var(--border);
+  background: var(--surface-2); max-height: 76px; overflow-y: auto;
+}
+.allday-gutter{
+  width: 52px; padding: 4px 4px; font-size: 10px; color: var(--fg-subtle);
+  text-align: right; padding-right: 6px;
+}
+.allday-cell{
+  border-left: 1px solid var(--grid-line); padding: 3px 3px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.allday-pill{
+  height: 20px; padding: 0 6px; border-radius: 5px;
+  font-size: 11px; font-weight: 500; color: #fff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 4px;
+  cursor: pointer;
+}
+.allday-pill:hover{ filter: brightness(1.06); }
+
+.time-body-scroll{
+  flex: 1; min-height: 0; overflow-y: auto; position: relative;
+}
+.time-grid{
+  display: grid; position: relative; height: 1152px; /* 24 * 48px */
+}
+.time-gutter{ width: 52px; position: relative; }
+.time-hour-lbl{
+  position: absolute; right: 7px; font-size: 10px; color: var(--fg-subtle);
+  transform: translateY(-50%); font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.day-col{
+  position: relative; border-left: 1px solid var(--grid-line);
+  height: 1152px;
+}
+.hour-slot{
+  height: 48px; border-bottom: 1px solid var(--grid-line);
+  cursor: pointer; transition: background .08s;
+}
+.hour-slot:hover{ background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+.now-indicator{
+  position: absolute; left: 0; right: 0; height: 2px; background: var(--now-line);
+  z-index: 8; pointer-events: none;
+}
+.now-indicator::before{
+  content: ''; position: absolute; left: -4px; top: -4px;
+  width: 10px; height: 10px; border-radius: 999px; background: var(--now-line);
+}
+
+.ev-block{
+  position: absolute; border-radius: 6px; padding: 2px 5px;
+  font-size: 11px; line-height: 1.25; color: #fff; overflow: hidden;
+  cursor: pointer; z-index: 4;
+  box-shadow: 0 1px 2px rgba(0,0,0,.18);
+  border: 1px solid rgba(255,255,255,.22);
+  transition: filter .1s, transform .1s;
+}
+.ev-block:hover{ filter: brightness(1.07); z-index: 9; }
+.ev-block.selected{ outline: 2px solid var(--fg); outline-offset: 1px; z-index: 10; }
+.ev-block.declined{ opacity: .52; text-decoration: line-through; }
+.ev-block.tentative{ opacity: .82; border-style: dashed; }
+.ev-block-title{ font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-block-time{ font-size: 10px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Month View ---------- */
+.month-view{ flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.month-dows{
+  flex: none; display: grid; grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.month-dow{
+  padding: 6px 4px; text-align: center; font-size: 11px; font-weight: 600; color: var(--fg-subtle);
+}
+.month-grid{
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+.month-cell{
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+  padding: 4px; display: flex; flex-direction: column; gap: 2px;
+  overflow: hidden; cursor: pointer; transition: background .08s;
+}
+.month-cell:nth-child(7n){ border-right: 0; }
+.month-cell:hover{ background: var(--row-hover); }
+.month-cell.other{ background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.month-cell.other .mc-num{ color: var(--fg-subtle); opacity: .65; }
+.mc-head{ display: flex; justify-content: center; margin-bottom: 1px; }
+.mc-num{
+  width: 22px; height: 22px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 500; color: var(--fg);
+}
+.month-cell.is-today .mc-num{ background: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.mc-ev{
+  height: 18px; padding: 0 5px; border-radius: 4px;
+  font-size: 10.5px; line-height: 18px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 4px;
+  cursor: pointer; flex: none;
+}
+.mc-ev.allday{ color: #fff; font-weight: 500; }
+.mc-ev.timed{ color: var(--fg); background: transparent; }
+.mc-ev.timed:hover{ background: var(--surface-hover); }
+.mc-ev-dot{ width: 7px; height: 7px; border-radius: 999px; flex: none; }
+.mc-more{
+  font-size: 10.5px; font-weight: 600; color: var(--fg-muted);
+  padding: 0 5px; border-radius: 4px;
+}
+.mc-more:hover{ background: var(--surface-hover); color: var(--fg); }
+
+/* ---------- Skeleton & Empty State ---------- */
+.empty-state{
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 46px 20px; text-align: center; color: var(--fg-muted); gap: 8px;
+}
+.empty-state h4{ margin: 4px 0 0; font-size: 14px; color: var(--fg); }
+.empty-state p{ margin: 0; font-size: 12.5px; max-width: 280px; }
+
+.sk-list{ padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.sk{
+  height: 44px; border-radius: 10px;
+  background: linear-gradient(90deg, var(--sk-a) 25%, var(--sk-b) 50%, var(--sk-a) 75%);
+  background-size: 200% 100%; animation: shimmer 1.2s infinite;
+}
+@keyframes shimmer{ 0%{ background-position: 200% 0; } 100%{ background-position: -200% 0; } }
+
+/* ---------- Buttons ---------- */
+.btn{
+  height: 32px; padding: 0 14px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--fg);
+  transition: background .12s, border-color .12s;
+}
+.btn:hover:not(:disabled){ background: var(--surface-hover); }
+.btn:disabled{ opacity: .48; cursor: not-allowed; }
+.btn-primary{ background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.btn-primary:hover:not(:disabled){ background: var(--accent-hover); }
+.btn-tonal{ background: var(--accent-soft); color: var(--accent-soft-fg); border-color: transparent; height: 28px; padding: 0 11px; font-size: 12px; }
+.btn-tonal:hover:not(:disabled){ filter: brightness(.95); }
+.btn-danger{ background: var(--danger); color: #fff; border-color: transparent; }
+.btn-ghost{ border-color: transparent; color: var(--accent); }
+.btn-ghost:hover:not(:disabled){ background: var(--pill-bg); }
+.btn-sm{ height: 28px; padding: 0 10px; font-size: 12px; }
+
+/* ---------- Attached Context Strip ---------- */
+.larry-ctx-bar{
+  flex: none;
+  padding: 7px 12px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.larry-ctx-label{
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 600; color: var(--fg-muted); white-space: nowrap;
+}
+.ctx-pills{ display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.ctx-pill{
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 6px 0 8px; border-radius: 999px;
+  background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--pill-fg);
+  font-size: 11.5px; font-weight: 500; max-width: 210px;
+}
+.ctx-pill span{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-pill button{
+  width: 16px; height: 16px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: inherit; opacity: .75;
+}
+.ctx-pill button:hover{ opacity: 1; background: rgba(0,0,0,.08); }
+
+/* ---------- Event Detail Drawer ---------- */
+.drawer{
+  position: absolute; top: 0; right: 0; bottom: 0; width: 320px; max-width: 90%;
+  background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: -8px 0 28px rgba(0,0,0,.18);
+  z-index: 25; display: flex; flex-direction: column;
+  animation: slideIn .18s cubic-bezier(.22,1,.36,1);
+}
+@keyframes slideIn{ from{ transform: translateX(20px); opacity: 0; } to{ transform: translateX(0); opacity: 1; } }
+.drawer-head{
+  flex: none; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: center; justify-content: flex-end; gap: 2px;
+}
+.drawer-body{ flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.drawer-ev-head{ display: flex; align-items: flex-start; gap: 10px; }
+.drawer-color-sq{ width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; flex: none; }
+.drawer-ev-title{ font-size: 17px; font-weight: 600; line-height: 1.3; word-break: break-word; }
+.drawer-ev-when{ font-size: 12.5px; color: var(--fg-muted); margin-top: 3px; }
+.detail-row{ display: flex; align-items: flex-start; gap: 10px; font-size: 12.5px; color: var(--fg); }
+.detail-ic{ color: var(--fg-muted); margin-top: 1px; flex: none; }
+.detail-val{ flex: 1; min-width: 0; word-break: break-word; }
+.desc-box{
+  padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-subtle);
+  font-size: 12.5px; color: var(--fg-muted); white-space: pre-wrap; word-break: break-word; line-height: 1.5;
+}
+.att-list{ display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.att-row{ display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.att-dot{
+  width: 18px; height: 18px; border-radius: 999px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+}
+.att-dot.accepted{ background: var(--success-bg); color: var(--success); }
+.att-dot.tentative{ background: var(--warn-bg); color: var(--warn); }
+.att-dot.declined{ background: var(--danger-bg); color: var(--danger); }
+.att-dot.needsAction{ background: var(--surface-3); color: var(--fg-subtle); }
+.rsvp-bar{
+  flex: none; padding: 10px 14px; border-top: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.rsvp-btns{ display: flex; gap: 6px; }
+.rsvp-btn{
+  height: 28px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface);
+  font-size: 12px; font-weight: 500; color: var(--fg);
+  transition: background .12s, border-color .12s;
+}
+.rsvp-btn:hover{ background: var(--surface-hover); }
+.rsvp-btn.active{ background: var(--nav-active-bg); border-color: transparent; color: var(--nav-active-fg); font-weight: 600; }
+
+/* ---------- Menus & Modals ---------- */
+.menu-pop{
+  position: absolute; min-width: 214px; max-width: 268px; z-index: 40;
+  background: var(--menu-bg); border-radius: 12px; box-shadow: var(--menu-shadow);
+  padding: 6px; border: 1px solid var(--border-subtle);
+}
+.menu-item{
+  width: 100%; min-height: 32px; padding: 5px 10px; border-radius: 8px;
+  display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--fg);
+}
+.menu-item:hover{ background: var(--surface-hover); }
+.menu-item.danger{ color: var(--danger); }
+.menu-item .m-sub{ margin-left: auto; font-size: 11px; color: var(--fg-subtle); }
+.menu-sep{ height: 1px; background: var(--border-subtle); margin: 4px 6px; }
+.menu-head{ padding: 8px 10px; }
+
+.modal-backdrop{
+  position: absolute; inset: 0; background: var(--scrim); z-index: 45;
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.modal{
+  width: 420px; max-width: 100%; max-height: 90%;
+  background: var(--menu-bg); border-radius: 18px; box-shadow: var(--menu-shadow);
+  border: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-head{ padding: 14px 18px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.modal-head h3{ margin: 0; font-size: 15px; font-weight: 600; }
+.modal-body{ padding: 6px 18px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+.modal-body > *{ flex-shrink: 0; }
+.modal-foot{ padding: 10px 18px 14px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border-subtle); }
+
+.field-lbl{ font-size: 11.5px; font-weight: 500; color: var(--fg-muted); margin-bottom: 4px; display: block; }
+.text-input, .select-input, .textarea-input{
+  width: 100%; border-radius: 10px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--fg); outline: 0;
+}
+.text-input, .select-input{ height: 34px; padding: 0 10px; }
+.textarea-input{ padding: 8px 10px; min-height: 70px; resize: vertical; }
+.text-input:focus, .select-input:focus, .textarea-input:focus{
+  border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.form-row-2{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.check-row{ display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; user-select: none; }
+.check-row input{ width: 15px; height: 15px; accent-color: var(--accent); }
+
+.color-swatches{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.swatch{
+  width: 22px; height: 22px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid transparent; transition: transform .1s;
+}
+.swatch:hover{ transform: scale(1.1); }
+.swatch.active{ border-color: var(--fg); }
+
+.alert-box{
+  padding: 9px 11px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.alert-box.warn{ background: var(--warn-bg); color: var(--warn); }
+.alert-box.danger{ background: var(--danger-bg); color: var(--danger); }
+.alert-box.info{ background: var(--pill-bg); color: var(--pill-fg); }
+
+/* ---------- Clean Minimal Login Screen ---------- */
+.login-wrap{
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+  background: var(--shell-bg);
+}
+.login-card{
+  width: 340px; max-width: 100%;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+  padding: 28px 24px 24px; box-shadow: var(--search-shadow);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.login-head{
+  display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 4px;
+}
+.login-head h2{ margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.scope-seg{
+  display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.scope-seg button{
+  height: 28px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  color: var(--fg-muted); text-align: center; transition: background .12s, color .12s;
+}
+.scope-seg button.active{
+  background: var(--surface); color: var(--fg); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,.1);
+}
+.login-btn-primary{
+  width: 100%; height: 40px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-fg);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13.5px; font-weight: 500; transition: background .15s;
+}
+.login-btn-primary:hover:not(:disabled){ background: var(--accent-hover); }
+.login-btn-primary:disabled{ opacity: .55; cursor: not-allowed; }
+.login-btn-sec{
+  width: 100%; height: 40px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--fg);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13.5px; font-weight: 500; transition: background .15s;
+}
+.login-btn-sec:hover:not(:disabled){ background: var(--surface-hover); }
+.login-btn-sec:disabled{ opacity: .55; cursor: not-allowed; }
+.loopback-box{
+  padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px; font-size: 12.5px;
+}
+.pulse-dot{
+  width: 8px; height: 8px; border-radius: 999px; background: var(--accent);
+  display: inline-block; animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse{ 0%,100%{ opacity: .35; transform: scale(.85); } 50%{ opacity: 1; transform: scale(1.15); } }
+
+.toast{
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(14px);
+  background: #202124; color: #f8f9fa; padding: 8px 14px; border-radius: 10px;
+  font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.3);
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 90;
+  max-width: 90vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:root[data-theme="dark"] .toast{ background: #e3e3e3; color: #131314; }
+.toast.show{ opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.spin{ animation: spin .85s linear infinite; }
+@keyframes spin{ to{ transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="credInput" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STR = {
+    zh: {
+      'brand': 'Calendar',
+      'search.placeholder': '在 Calendar 中搜索日程',
+      'search.results': '搜索「{q}」· 共 {n} 项',
+      'search.clear': '清除搜索',
+      'nav.create': '创建',
+      'nav.calendars': '日历',
+      'nav.today': '今天',
+      'view.agenda': '日程',
+      'view.day': '日',
+      'view.week': '周',
+      'view.month': '月',
+      'cal.my': '我的日历',
+      'cal.other': '其他日历',
+      'cal.new': '新建日历',
+      'cal.readonly': '只读',
+      'create.event': '新建日程',
+      'create.quick': '自然语言快速添加…',
+      'create.calendar': '新建日历…',
+      'event.untitled': '（无标题）',
+      'event.allday': '全天',
+      'event.more': '+{n} 更多',
+      'event.recurring': '重复日程',
+      'event.join_meet': '加入 Google Meet',
+      'event.copy_meet': '复制会议链接',
+      'event.guests': '{n} 位参与者',
+      'event.organizer': '组织者',
+      'event.optional': '可选',
+      'event.reminders': '提醒',
+      'event.rem_default': '使用日历默认提醒',
+      'event.rem_none': '无提醒',
+      'event.rem_min': '开始前 {n} 分钟',
+      'event.rem_hr': '开始前 {n} 小时',
+      'event.rem_day': '开始前 {n} 天',
+      'rsvp.going': '参加吗？',
+      'rsvp.accepted': '接受',
+      'rsvp.tentative': '待定',
+      'rsvp.declined': '谢绝',
+      'rsvp.needsAction': '待回复',
+      'act.attach': '引用到 Larry',
+      'act.attach_agenda': '引用当前日程到 Larry',
+      'act.detach': '移除引用',
+      'act.edit': '编辑',
+      'act.delete': '删除',
+      'act.open_web': '在网页版打开',
+      'act.refresh': '刷新',
+      'ctx.label': '已引用至对话',
+      'ctx.clear': '清空',
+      'empty.agenda.t': '此时间段暂无日程',
+      'empty.agenda.d': '点击「创建」添加新日程，或让 Larry 帮你安排会议。',
+      'empty.search.t': '未找到匹配的日程',
+      'empty.search.d': '试试更换关键词或清除搜索条件。',
+      'modal.cancel': '取消',
+      'modal.save': '保存',
+      'modal.create': '创建',
+      'modal.delete': '确认删除',
+      'modal.close': '关闭',
+      'modal.event.new': '新建日程',
+      'modal.event.edit': '编辑日程',
+      'modal.event.title_ph': '添加标题',
+      'modal.event.calendar': '所属日历',
+      'modal.event.allday': '全天事件',
+      'modal.event.start': '开始',
+      'modal.event.end': '结束',
+      'modal.event.repeat': '重复',
+      'modal.event.loc': '地点',
+      'modal.event.loc_ph': '会议室或地址',
+      'modal.event.meet': '添加 Google Meet 视频会议',
+      'modal.event.attendees': '参与者（逗号分隔邮箱）',
+      'modal.event.attendees_ph': 'alex@example.com, sam@example.com',
+      'modal.event.color': '颜色',
+      'modal.event.reminder': '提醒',
+      'modal.event.desc': '说明 / 议程',
+      'modal.event.desc_ph': '添加会议说明或议程…',
+      'modal.event.notify': '发送邮件通知参与者',
+      'modal.event.need_title': '请输入日程标题',
+      'rep.none': '不重复',
+      'rep.daily': '每天',
+      'rep.weekly': '每周',
+      'rep.monthly': '每月',
+      'rep.yearly': '每年',
+      'rep.weekdays': '每个工作日（周一至周五）',
+      'modal.quick.title': '快速添加日程',
+      'modal.quick.ph': '例如：明天下午 3 点到 4 点 产品评审会',
+      'modal.quick.hint': 'Google Calendar 将自动解析时间与标题。',
+      'modal.cal.title': '新建日历',
+      'modal.cal.name_ph': '日历名称，例如：项目里程碑',
+      'modal.cal.desc_ph': '说明（可选）',
+      'modal.cal.tz': '时区',
+      'modal.del.title': '删除此日程？',
+      'modal.del.desc': '将永久删除「{title}」，此操作无法撤销。',
+      'modal.cals.title': '日历与日期选择',
+      'acct.week_start': '每周起始日',
+      'acct.sun': '周日',
+      'acct.mon': '周一',
+      'acct.tz': '时区',
+      'acct.add': '添加账号',
+      'acct.signout': '退出登录',
+      'login.google': '使用 Google 登录',
+      'login.token': '使用 Access Token',
+      'login.import_json': '导入 credentials.json',
+      'login.cid_ph': 'OAuth Client ID',
+      'login.csec_ph': 'Client Secret（可选）',
+      'login.token_ph': '粘贴 Google OAuth Access Token',
+      'login.scope_full': 'calendar',
+      'login.scope_ro': 'readonly',
+      'login.continue': '继续登录',
+      'login.connect': '连接',
+      'login.waiting': '等待浏览器完成授权…',
+      'login.reopen': '打开授权页面',
+      'login.cancel': '取消',
+      'login.config': 'OAuth 凭据设置',
+      'login.need_cid': '请输入或导入 Google OAuth Client ID',
+      'login.need_token': '请输入 Access Token',
+      'err.retry': '重试',
+      'dow.0': '日', 'dow.1': '一', 'dow.2': '二', 'dow.3': '三', 'dow.4': '四', 'dow.5': '五', 'dow.6': '六',
+      'dow_long.0': '周日', 'dow_long.1': '周一', 'dow_long.2': '周二', 'dow_long.3': '周三', 'dow_long.4': '周四', 'dow_long.5': '周五', 'dow_long.6': '周六',
+      'mon.0': '1月', 'mon.1': '2月', 'mon.2': '3月', 'mon.3': '4月', 'mon.4': '5月', 'mon.5': '6月',
+      'mon.6': '7月', 'mon.7': '8月', 'mon.8': '9月', 'mon.9': '10月', 'mon.10': '11月', 'mon.11': '12月',
+      'fmt.ym': '{y}年{m}',
+      'fmt.md': '{m}{d}日',
+      'fmt.ymd': '{y}年{m}{d}日',
+      'toast.refreshed': '已刷新',
+      'toast.created': '日程已创建',
+      'toast.updated': '日程已更新',
+      'toast.deleted': '日程已删除',
+      'toast.rsvp': '回复已更新',
+      'toast.cal_created': '日历已创建',
+      'toast.attached': '已引用「{name}」',
+      'toast.detached': '已移除引用',
+      'toast.copied_link': '已复制链接',
+      'toast.switched': '已切换账号',
+      'toast.signed_in': '登录成功',
+      'toast.signed_out': '已退出登录',
+      'toast.cred_loaded': '已导入 OAuth 凭据',
+      'toast.pref_saved': '偏好设置已保存',
+    },
+    en: {
+      'brand': 'Calendar',
+      'search.placeholder': 'Search in Calendar',
+      'search.results': 'Search "{q}" · {n} results',
+      'search.clear': 'Clear search',
+      'nav.create': 'Create',
+      'nav.calendars': 'Calendars',
+      'nav.today': 'Today',
+      'view.agenda': 'Schedule',
+      'view.day': 'Day',
+      'view.week': 'Week',
+      'view.month': 'Month',
+      'cal.my': 'My calendars',
+      'cal.other': 'Other calendars',
+      'cal.new': 'New calendar',
+      'cal.readonly': 'Read-only',
+      'create.event': 'New event',
+      'create.quick': 'Quick add…',
+      'create.calendar': 'New calendar…',
+      'event.untitled': '(No title)',
+      'event.allday': 'All day',
+      'event.more': '+{n} more',
+      'event.recurring': 'Recurring event',
+      'event.join_meet': 'Join with Google Meet',
+      'event.copy_meet': 'Copy meeting link',
+      'event.guests': '{n} guests',
+      'event.organizer': 'Organizer',
+      'event.optional': 'Optional',
+      'event.reminders': 'Reminders',
+      'event.rem_default': 'Calendar default reminder',
+      'event.rem_none': 'No reminder',
+      'event.rem_min': '{n} minutes before',
+      'event.rem_hr': '{n} hours before',
+      'event.rem_day': '{n} days before',
+      'rsvp.going': 'Going?',
+      'rsvp.accepted': 'Yes',
+      'rsvp.tentative': 'Maybe',
+      'rsvp.declined': 'No',
+      'rsvp.needsAction': 'Pending',
+      'act.attach': 'Attach to Larry',
+      'act.attach_agenda': 'Attach view to Larry',
+      'act.detach': 'Remove context',
+      'act.edit': 'Edit',
+      'act.delete': 'Delete',
+      'act.open_web': 'Open in Google Calendar',
+      'act.refresh': 'Refresh',
+      'ctx.label': 'Attached to chat',
+      'ctx.clear': 'Clear',
+      'empty.agenda.t': 'No events in this range',
+      'empty.agenda.d': 'Click Create to add an event, or ask Larry to schedule one for you.',
+      'empty.search.t': 'No matching events',
+      'empty.search.d': 'Try a different keyword or clear the search.',
+      'modal.cancel': 'Cancel',
+      'modal.save': 'Save',
+      'modal.create': 'Create',
+      'modal.delete': 'Delete',
+      'modal.close': 'Close',
+      'modal.event.new': 'New event',
+      'modal.event.edit': 'Edit event',
+      'modal.event.title_ph': 'Add title',
+      'modal.event.calendar': 'Calendar',
+      'modal.event.allday': 'All day',
+      'modal.event.start': 'Start',
+      'modal.event.end': 'End',
+      'modal.event.repeat': 'Repeat',
+      'modal.event.loc': 'Location',
+      'modal.event.loc_ph': 'Add room or address',
+      'modal.event.meet': 'Add Google Meet video conferencing',
+      'modal.event.attendees': 'Guests (comma-separated emails)',
+      'modal.event.attendees_ph': 'alex@example.com, sam@example.com',
+      'modal.event.color': 'Color',
+      'modal.event.reminder': 'Reminder',
+      'modal.event.desc': 'Description / Agenda',
+      'modal.event.desc_ph': 'Add description or agenda…',
+      'modal.event.notify': 'Send email invitations to guests',
+      'modal.event.need_title': 'Please enter an event title',
+      'rep.none': 'Does not repeat',
+      'rep.daily': 'Daily',
+      'rep.weekly': 'Weekly',
+      'rep.monthly': 'Monthly',
+      'rep.yearly': 'Yearly',
+      'rep.weekdays': 'Every weekday (Mon–Fri)',
+      'modal.quick.title': 'Quick add event',
+      'modal.quick.ph': 'e.g. Design review tomorrow 3pm-4pm',
+      'modal.quick.hint': 'Google Calendar will parse the time and title automatically.',
+      'modal.cal.title': 'New calendar',
+      'modal.cal.name_ph': 'Calendar name, e.g. Milestones',
+      'modal.cal.desc_ph': 'Description (optional)',
+      'modal.cal.tz': 'Time zone',
+      'modal.del.title': 'Delete event?',
+      'modal.del.desc': 'Permanently delete "{title}". This action cannot be undone.',
+      'modal.cals.title': 'Calendars & Date',
+      'acct.week_start': 'Week starts on',
+      'acct.sun': 'Sun',
+      'acct.mon': 'Mon',
+      'acct.tz': 'Time zone',
+      'acct.add': 'Add account',
+      'acct.signout': 'Sign out',
+      'login.google': 'Sign in with Google',
+      'login.token': 'Sign in with Access Token',
+      'login.import_json': 'Import credentials.json',
+      'login.cid_ph': 'OAuth Client ID',
+      'login.csec_ph': 'Client Secret (optional)',
+      'login.token_ph': 'Paste Google OAuth Access Token',
+      'login.scope_full': 'calendar',
+      'login.scope_ro': 'readonly',
+      'login.continue': 'Continue',
+      'login.connect': 'Connect',
+      'login.waiting': 'Waiting for browser authorization…',
+      'login.reopen': 'Open sign-in page',
+      'login.cancel': 'Cancel',
+      'login.config': 'OAuth client setup',
+      'login.need_cid': 'Enter or import a Google OAuth Client ID',
+      'login.need_token': 'Enter an Access Token',
+      'err.retry': 'Retry',
+      'dow.0': 'S', 'dow.1': 'M', 'dow.2': 'T', 'dow.3': 'W', 'dow.4': 'T', 'dow.5': 'F', 'dow.6': 'S',
+      'dow_long.0': 'Sun', 'dow_long.1': 'Mon', 'dow_long.2': 'Tue', 'dow_long.3': 'Wed', 'dow_long.4': 'Thu', 'dow_long.5': 'Fri', 'dow_long.6': 'Sat',
+      'mon.0': 'Jan', 'mon.1': 'Feb', 'mon.2': 'Mar', 'mon.3': 'Apr', 'mon.4': 'May', 'mon.5': 'Jun',
+      'mon.6': 'Jul', 'mon.7': 'Aug', 'mon.8': 'Sep', 'mon.9': 'Oct', 'mon.10': 'Nov', 'mon.11': 'Dec',
+      'fmt.ym': '{m} {y}',
+      'fmt.md': '{m} {d}',
+      'fmt.ymd': '{m} {d}, {y}',
+      'toast.refreshed': 'Refreshed',
+      'toast.created': 'Event created',
+      'toast.updated': 'Event updated',
+      'toast.deleted': 'Event deleted',
+      'toast.rsvp': 'Response saved',
+      'toast.cal_created': 'Calendar created',
+      'toast.attached': 'Attached "{name}"',
+      'toast.detached': 'Removed context',
+      'toast.copied_link': 'Link copied',
+      'toast.switched': 'Switched account',
+      'toast.signed_in': 'Signed in',
+      'toast.signed_out': 'Signed out',
+      'toast.cred_loaded': 'OAuth credentials imported',
+      'toast.pref_saved': 'Preferences saved',
+    }
+  };
+
+  const EVENT_COLOR_LIST = [
+    { id: '', hex: '' },
+    { id: '1', hex: '#7986cb' },
+    { id: '2', hex: '#33b679' },
+    { id: '3', hex: '#8e24aa' },
+    { id: '4', hex: '#e67c73' },
+    { id: '5', hex: '#f6bf26' },
+    { id: '6', hex: '#f4511e' },
+    { id: '7', hex: '#039be5' },
+    { id: '8', hex: '#616161' },
+    { id: '9', hex: '#3f51b5' },
+    { id: '10', hex: '#0b8043' },
+    { id: '11', hex: '#d50000' },
+  ];
+
+  const RECURRENCE_RULES = {
+    none: '',
+    daily: 'RRULE:FREQ=DAILY',
+    weekly: 'RRULE:FREQ=WEEKLY',
+    monthly: 'RRULE:FREQ=MONTHLY',
+    yearly: 'RRULE:FREQ=YEARLY',
+    weekdays: 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+  };
+
+  /* ---------- Utilities ---------- */
+  function t(key, vars){
+    const dict = STR[state.lang] || STR.zh;
+    let s = dict[key] ?? STR.zh[key] ?? key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', String(v));
+    return s;
+  }
+  function esc(s){
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function ymdOf(d){
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function parseYmd(ymd){
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+    if (!m) return new Date();
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  function addDays(d, n){
+    const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    return copy;
+  }
+  function startOfWeek(d, weekStartsOn){
+    const dow = d.getDay();
+    const diff = (dow - weekStartsOn + 7) % 7;
+    return addDays(d, -diff);
+  }
+  function toLocalIso(ymd, hhmm){
+    const d = parseYmd(ymd);
+    const [hh, mm] = String(hhmm || '09:00').split(':').map(Number);
+    d.setHours(hh || 0, mm || 0, 0, 0);
+    const offMin = -d.getTimezoneOffset();
+    const sign = offMin >= 0 ? '+' : '-';
+    const abs = Math.abs(offMin);
+    return `${ymd}T${pad2(hh || 0)}:${pad2(mm || 0)}:00${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+  }
+  function fmtHm(iso){
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return '';
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+  function fmtTimeRange(ev){
+    if (ev.allDay) return t('event.allday');
+    return `${fmtHm(ev.start)} – ${fmtHm(ev.end)}`;
+  }
+  function fmtDateLabel(d){
+    return t('fmt.ymd', { y: d.getFullYear(), m: t('mon.' + d.getMonth()), d: d.getDate() });
+  }
+  function fmtMonthYear(d){
+    return t('fmt.ym', { y: d.getFullYear(), m: t('mon.' + d.getMonth()) });
+  }
+  function fmtEventWhenFull(ev){
+    if (ev.allDay){
+      const s = parseYmd(ev.start);
+      const endYmd = ev.displayEndDate || ev.start;
+      if (endYmd && endYmd !== ev.start){
+        const e = parseYmd(endYmd);
+        return `${fmtDateLabel(s)} – ${fmtDateLabel(e)} · ${t('event.allday')}`;
+      }
+      return `${fmtDateLabel(s)} (${t('dow_long.' + s.getDay())}) · ${t('event.allday')}`;
+    }
+    const s = new Date(ev.start);
+    const e = new Date(ev.end);
+    if (!Number.isFinite(s.getTime())) return ev.start || '';
+    const sameDay = Number.isFinite(e.getTime()) && ymdOf(s) === ymdOf(e);
+    if (sameDay){
+      return `${fmtDateLabel(s)} (${t('dow_long.' + s.getDay())}) · ${fmtHm(ev.start)} – ${fmtHm(ev.end)}`;
+    }
+    return `${fmtDateLabel(s)} ${fmtHm(ev.start)} – ${Number.isFinite(e.getTime()) ? `${fmtDateLabel(e)} ${fmtHm(ev.end)}` : ''}`;
+  }
+  function initialsOf(str){
+    const s = String(str || '?').trim();
+    const parts = s.split(/[\s@._-]+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return s.slice(0, 2).toUpperCase();
+  }
+  function colorFor(str){
+    const palette = ['#1a73e8','#188038','#e37400','#a142f4','#00897b','#c5221f','#3949ab'];
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+  function eventKey(ev){
+    return `${ev.calendarId || 'primary'}::${ev.id}`;
+  }
+  function eventOccursOnYmd(ev, ymd){
+    if (ev.allDay){
+      const s = ev.start.slice(0, 10);
+      const eIncl = ev.displayEndDate || s;
+      return ymd >= s && ymd <= eIncl;
+    }
+    const s = new Date(ev.start);
+    const e = new Date(ev.end);
+    if (!Number.isFinite(s.getTime())) return false;
+    const dayStart = parseYmd(ymd).getTime();
+    const dayEnd = dayStart + 86400_000;
+    const evStart = s.getTime();
+    const evEnd = Number.isFinite(e.getTime()) && e.getTime() > evStart ? e.getTime() : evStart + 1800_000;
+    return evStart < dayEnd && evEnd > dayStart;
+  }
+  function layoutDayEvents(timedEvents, ymd){
+    const dayStart = parseYmd(ymd).getTime();
+    const dayEnd = dayStart + 86400_000;
+    const items = timedEvents.map(ev => {
+      const sMs = Math.max(dayStart, Date.parse(ev.start) || dayStart);
+      const rawEnd = Date.parse(ev.end) || (sMs + 1800_000);
+      const eMs = Math.min(dayEnd, Math.max(sMs + 15 * 60_000, rawEnd));
+      const startMin = (sMs - dayStart) / 60_000;
+      const endMin = (eMs - dayStart) / 60_000;
+      return { ev, startMin, endMin };
+    }).sort((a, b) => (a.startMin - b.startMin) || (b.endMin - a.endMin));
+
+    // Group overlapping clusters and assign columns
+    const laid = [];
+    let cluster = [];
+    let clusterEnd = -1;
+    const flushCluster = () => {
+      if (!cluster.length) return;
+      const colEnds = [];
+      for (const item of cluster){
+        let col = colEnds.findIndex(end => end <= item.startMin);
+        if (col === -1){ col = colEnds.length; colEnds.push(item.endMin); }
+        else colEnds[col] = item.endMin;
+        item.col = col;
+      }
+      const cols = Math.max(1, colEnds.length);
+      for (const item of cluster){
+        item.cols = cols;
+        laid.push(item);
+      }
+      cluster = [];
+      clusterEnd = -1;
+    };
+    for (const item of items){
+      if (cluster.length && item.startMin >= clusterEnd) flushCluster();
+      cluster.push(item);
+      clusterEnd = Math.max(clusterEnd, item.endMin);
+    }
+    flushCluster();
+    return laid;
+  }
+
+  /* ---------- Inline SVG Icons (Google Calendar 2026 Official Gradient Mark) ---------- */
+  let svgUid = 0;
+  function calMark(size = 22){
+    const u = 'gc26_' + (++svgUid);
+    return `<svg width="${size}" height="${size}" viewBox="0 0 192 192" fill="none" aria-hidden="true">
+      <defs>
+        <mask id="${u}_m1" width="154" height="152" x="19" y="20" maskUnits="userSpaceOnUse" style="mask-type:alpha">
+          <path fill="#3c90ff" d="M19.867 49.392C17.818 33.82 29.94 20 45.645 20h100.71c15.706 0 27.827 13.82 25.778 29.392L166 96l6.133 46.608C174.182 158.18 162.061 172 146.355 172H45.645c-15.706 0-27.827-13.82-25.778-29.392L26 96z"/>
+        </mask>
+        <mask id="${u}_m2" width="154" height="152" x="19" y="20" maskUnits="userSpaceOnUse" style="mask-type:alpha">
+          <path fill="#3186ff" d="M19.867 49.392C17.818 33.82 29.94 20 45.645 20h100.71c15.706 0 27.827 13.82 25.778 29.392L166 96l6.133 46.608C174.182 158.18 162.061 172 146.355 172H45.645c-15.706 0-27.827-13.82-25.778-29.392L26 96z"/>
+        </mask>
+        <linearGradient id="${u}_b" x1="83" x2="83" y1="76" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#4fa0ff"/><stop offset="1" stop-color="#3186ff"/>
+        </linearGradient>
+        <linearGradient id="${u}_d" x1="89.06" x2="89.06" y1="21.75" y2="96.39" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#a9a8ff"/><stop offset=".8" stop-color="#3c90ff"/>
+        </linearGradient>
+        <filter id="${u}_e" width="152" height="112" x="20" y="-4" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+          <feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"/><feGaussianBlur stdDeviation="6"/>
+        </filter>
+      </defs>
+      <path fill="#bbe2ff" d="M32 36.8C32 20.894 44.894 8 60.8 8h70.4C147.106 8 160 20.894 160 36.8v30.4c0 15.906-12.894 28.8-28.8 28.8H60.8C44.894 96 32 83.106 32 67.2z"/>
+      <path fill="#3c90ff" d="M19.867 49.392C17.818 33.82 29.94 20 45.645 20h100.71c15.706 0 27.827 13.82 25.778 29.392L166 96l6.133 46.608C174.182 158.18 162.061 172 146.355 172H45.645c-15.706 0-27.827-13.82-25.778-29.392L26 96z"/>
+      <g mask="url(#${u}_m1)"><path fill="url(#${u}_b)" d="M0 0h166v76H0z" transform="matrix(1 0 0 -1 13 172)"/></g>
+      <g mask="url(#${u}_m2)"><path fill="url(#${u}_d)" d="M32 27.2C32 16.596 40.596 8 51.2 8h89.6c10.604 0 19.2 8.596 19.2 19.2V96H32z" filter="url(#${u}_e)"/></g>
+      <path fill="#ffffff" d="M75.353 133.336q-6.282 0-10.777-2.043t-7.61-5.465q-3.065-3.474-4.342-6.793T51.603 115a2.07 2.07 0 0 1 1.021-1.124l5.67-2.247q.714-.357 1.43-.102.714.204 1.685 2.349 1.022 2.145 2.86 4.546a14.3 14.3 0 0 0 4.495 3.728q2.606 1.328 6.435 1.328 6.18 0 9.807-3.575 3.677-3.575 3.677-9.091 0-5.976-3.882-9.194-3.881-3.269-10.266-3.269h-5.362a1.9 1.9 0 0 1-1.328-.51q-.51-.562-.511-1.277v-5.465q0-.767.51-1.277a1.82 1.82 0 0 1 1.329-.562h4.647q5.721 0 9.194-3.116t3.473-8.07q0-4.902-3.116-7.916t-8.58-3.014q-3.065 0-5.312 1.022a11.5 11.5 0 0 0-3.882 2.86 22.7 22.7 0 0 0-2.809 3.78q-1.174 1.941-1.89 2.145-.714.153-1.379-.255l-5.363-2.605q-.664-.358-.868-1.124t1.226-3.575q1.481-2.86 4.494-5.823a21 21 0 0 1 7.049-4.597q4.035-1.635 9.398-1.634 9.96 0 15.782 5.26 5.823 5.21 5.823 13.791 0 5.925-2.86 10.266-2.81 4.34-7.968 6.13v.204q6.231 1.838 9.806 6.741 3.627 4.853 3.626 11.594 0 9.654-6.742 15.834-6.74 6.18-17.57 6.18zm51.25-1.175q-.868 0-1.533-.664a2.25 2.25 0 0 1-.612-1.583V73.118l-11.492 8.274q-.614.46-1.431.307a1.96 1.96 0 0 1-1.225-.766l-3.32-4.7a1.98 1.98 0 0 1-.358-1.43q.153-.816.817-1.276l20.379-14.557q.256-.204.562-.306.307-.153.715-.153h4.291q.868 0 1.379.613.562.56.562 1.43v69.36q0 .92-.664 1.583a2 2 0 0 1-1.533.664z"/>
+    </svg>`;
+  }
+
+  function plusIcon(size = 16){
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 4h2v7h-2z" fill="#ea4335"/>
+      <path d="M11 13h2v7h-2z" fill="#34a853"/>
+      <path d="M4 11h7v2H4z" fill="#fbbc04"/>
+      <path d="M13 11h7v2h-7z" fill="#4285f4"/>
+      <rect x="11" y="11" width="2" height="2" fill="#4285f4"/>
+    </svg>`;
+  }
+
+  const ICONS = {
+    search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    close: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    refresh: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>',
+    chevLeft: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
+    chevRight: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+    calendar: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
+    pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    video: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>',
+    people: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.2 0 4 1.3 4 3.5"/></svg>',
+    bell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+    alignLeft: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h14"/></svg>',
+    repeat: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+    edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+    trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>',
+    paperclip: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 1 1-8.5-8.5l9.2-9.2a4 4 0 1 1 5.6 5.6l-9.2 9.2a2 2 0 1 1-2.8-2.8l8.5-8.5"/></svg>',
+    ext: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3h7v7M10 14L21 3M18 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',
+    check: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>',
+    plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    bolt: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>',
+    warn: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.3 3.9L1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
+    upload: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 19h16"/></svg>',
+    key: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></svg>',
+    copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  };
+
+  /* ---------- State ---------- */
+  const today = new Date();
+  const state = {
+    theme: 'dark',
+    lang: 'zh',
+    isNarrow: true,
+    mode: 'loading', // loading | signed_out | signed_in | error
+    error: '',
+    auth: null,
+    settings: null,
+    calendars: [],
+    events: [],
+    view: 'agenda', // agenda | day | week | month
+    cursorYmd: ymdOf(today),
+    miniYear: today.getFullYear(),
+    miniMonth: today.getMonth(),
+    weekStartsOn: 1,
+    query: '',
+    loadingList: false,
+    refreshing: false,
+    selectedKey: null,
+    detailEvent: null,
+    attached: new Map(), // id -> { id, label, color }
+    menu: null,
+    modal: null,
+    // Login sub-states
+    loginStep: 'idle', // idle | config | waiting | token
+    loginScope: 'calendar',
+    clientIdInput: '',
+    clientSecretInput: '',
+    tokenInput: '',
+    loginError: '',
+    loginBusy: false,
+    pendingOAuth: null,
+  };
+
+  const avatarFailed = new Set();
+  let bootLoaded = false;
+  let initialViewApplied = false;
+  let needScrollToWorkHour = true;
+  let oauthPollTimer = null;
+  let searchTimer = null;
+  let toastTimer = null;
+
+  function toast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  /* ---------- SEP-1865 Host RPC Bridge ---------- */
+  let rpcSeq = 1;
+  const pendingRpc = new Map();
+  function hostRpc(method, params = {}, timeoutMs = 35000){
+    if (window.parent === window) return Promise.reject(new Error('No MCP App host'));
+    return new Promise((resolve, reject) => {
+      const id = rpcSeq++;
+      const timer = setTimeout(() => {
+        if (pendingRpc.delete(id)) reject(new Error('Host RPC timeout: ' + method));
+      }, timeoutMs);
+      pendingRpc.set(id, { resolve, reject, timer });
+      try { window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*'); }
+      catch (err) { clearTimeout(timer); pendingRpc.delete(id); reject(err); }
+    });
+  }
+  function parseToolPayload(res){
+    if (!res) return null;
+    if (res.isError){
+      const txt = res.content?.find?.(c => c.type === 'text')?.text || 'Tool failed';
+      try { const parsed = JSON.parse(txt); throw new Error(parsed?.error || txt); }
+      catch (e){ if (e instanceof SyntaxError) throw new Error(txt); throw e; }
+    }
+    const text = res.structuredContent ? JSON.stringify(res.structuredContent) : res.content?.find?.(c => c.type === 'text')?.text;
+    if (!text) return null;
+    try { return JSON.parse(text); } catch { return text; }
+  }
+  async function appCall(name, args = {}, timeoutMs = 60000){
+    const res = await hostRpc('tools/call', { name, arguments: args }, timeoutMs);
+    return parseToolPayload(res);
+  }
+  function openExternal(url){
+    if (!url) return;
+    hostRpc('ui/open-link', { url }, 5000).catch(() => {});
+  }
+  function applyHostContext(ctx){
+    if (!ctx || typeof ctx !== 'object') return;
+    if (ctx.theme === 'light' || ctx.theme === 'dark') state.theme = ctx.theme;
+    const loc = ctx.locale || ctx.language;
+    if (typeof loc === 'string' && loc) state.lang = loc.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    render();
+  }
+
+  window.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== '2.0') return;
+    if (msg.id != null && pendingRpc.has(msg.id)){
+      const p = pendingRpc.get(msg.id);
+      pendingRpc.delete(msg.id);
+      clearTimeout(p.timer);
+      if (msg.error) p.reject(new Error(msg.error.message || 'Host RPC error'));
+      else p.resolve(msg.result);
+      return;
+    }
+    if (msg.method === 'ui/notifications/host-context-changed'){
+      applyHostContext(msg.params);
+    } else if (msg.method === 'ui/notifications/tool-result'){
+      try {
+        const parsed = parseToolPayload(msg.params);
+        if (parsed && typeof parsed === 'object' && 'mode' in parsed){
+          bootLoaded = true;
+          applyStatePayload(parsed);
+          render();
+        }
+      } catch (err) {
+        state.mode = 'error';
+        state.error = err instanceof Error ? err.message : String(err);
+        render();
+      }
+    }
+  });
+
+  function computeFetchWindow(){
+    const cur = parseYmd(state.cursorYmd);
+    const miniStart = new Date(state.miniYear, state.miniMonth, 1);
+    miniStart.setDate(miniStart.getDate() - 7);
+    const miniEnd = new Date(state.miniYear, state.miniMonth + 1, 7, 23, 59, 59);
+
+    let viewStart, viewEnd;
+    if (state.view === 'agenda'){
+      viewStart = addDays(cur, -3);
+      viewEnd = addDays(cur, 31);
+    } else if (state.view === 'day'){
+      viewStart = addDays(cur, -1);
+      viewEnd = addDays(cur, 2);
+    } else if (state.view === 'week'){
+      const ws = startOfWeek(cur, state.weekStartsOn);
+      viewStart = addDays(ws, -1);
+      viewEnd = addDays(ws, 8);
+    } else {
+      viewStart = new Date(cur.getFullYear(), cur.getMonth(), 1);
+      viewStart.setDate(viewStart.getDate() - 7);
+      viewEnd = new Date(cur.getFullYear(), cur.getMonth() + 1, 7, 23, 59, 59);
+    }
+    const minDate = viewStart < miniStart ? viewStart : miniStart;
+    const maxDate = viewEnd > miniEnd ? viewEnd : miniEnd;
+    minDate.setHours(0, 0, 0, 0);
+    maxDate.setHours(23, 59, 59, 999);
+    return { timeMin: minDate.toISOString(), timeMax: maxDate.toISOString() };
+  }
+
+  function applyStatePayload(data){
+    if (!data || typeof data !== 'object') return;
+    if (data.auth){
+      state.auth = data.auth;
+      if (data.auth.scopeMode) state.loginScope = data.auth.scopeMode;
+      if (data.auth.weekStartsOn === 0 || data.auth.weekStartsOn === 1) state.weekStartsOn = data.auth.weekStartsOn;
+      if (!initialViewApplied){
+        initialViewApplied = true;
+        if (state.isNarrow) state.view = 'agenda';
+        else if (data.auth.defaultView) state.view = data.auth.defaultView;
+      }
+    }
+    if (data.mode === 'signed_out'){
+      state.mode = 'signed_out';
+      state.calendars = [];
+      state.events = [];
+      state.detailEvent = null;
+      state.selectedKey = null;
+      if (data.auth?.pendingOAuth?.status === 'waiting'){
+        state.pendingOAuth = data.auth.pendingOAuth;
+        state.loginStep = 'waiting';
+        startOAuthPoll();
+      }
+      return;
+    }
+    if (data.mode === 'error'){
+      state.mode = 'error';
+      state.error = data.error || 'Failed to load Calendar';
+      return;
+    }
+    state.mode = 'signed_in';
+    state.error = '';
+    if (data.settings) state.settings = data.settings;
+    if (Array.isArray(data.calendars)) state.calendars = data.calendars;
+    if (Array.isArray(data.events)) state.events = data.events;
+    if (state.selectedKey){
+      const fresh = state.events.find(ev => eventKey(ev) === state.selectedKey);
+      if (fresh) state.detailEvent = fresh;
+    }
+    state.loginStep = 'idle';
+    state.pendingOAuth = null;
+    stopOAuthPoll();
+  }
+
+  async function loadState({ silent = false } = {}){
+    if (!silent) state.loadingList = true;
+    state.refreshing = true;
+    render();
+    try {
+      const q = state.query.trim();
+      const win = q ? { timeMin: '', timeMax: '' } : computeFetchWindow();
+      const data = await appCall('panel_get_state', {
+        timeMin: win.timeMin,
+        timeMax: win.timeMax,
+        query: q,
+      });
+      applyStatePayload(data);
+    } catch (err) {
+      if (state.mode === 'loading') state.mode = 'error';
+      state.error = err instanceof Error ? err.message : String(err);
+      toast(state.error);
+    } finally {
+      state.loadingList = false;
+      state.refreshing = false;
+      render();
+    }
+  }
+
+  /* ---------- OAuth Polling ---------- */
+  function stopOAuthPoll(){
+    if (oauthPollTimer){ clearInterval(oauthPollTimer); oauthPollTimer = null; }
+  }
+  function startOAuthPoll(){
+    stopOAuthPoll();
+    oauthPollTimer = setInterval(async () => {
+      try {
+        const res = await appCall('panel_poll_oauth', {});
+        if (res.status === 'completed'){
+          stopOAuthPoll();
+          state.pendingOAuth = null;
+          state.loginStep = 'idle';
+          toast(t('toast.signed_in'));
+          await loadState();
+        } else if (res.status === 'error'){
+          stopOAuthPoll();
+          state.pendingOAuth = null;
+          state.loginStep = 'config';
+          state.loginError = res.error || 'OAuth failed';
+          render();
+        }
+      } catch {
+        // retry on next tick
+      }
+    }, 1400);
+  }
+
+  async function beginOAuthSignIn(){
+    state.loginError = '';
+    state.loginBusy = true;
+    render();
+    try {
+      const res = await appCall('panel_start_oauth', {
+        clientId: state.clientIdInput.trim() || undefined,
+        clientSecret: state.clientSecretInput.trim() || undefined,
+        scopeMode: state.loginScope,
+      });
+      state.pendingOAuth = res.pendingOAuth;
+      state.loginStep = 'waiting';
+      if (res.pendingOAuth?.authUrl) openExternal(res.pendingOAuth.authUrl);
+      startOAuthPoll();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg === 'NO_CLIENT_ID'){
+        state.loginStep = 'config';
+        state.loginError = '';
+      } else {
+        state.loginError = msg;
+      }
+    } finally {
+      state.loginBusy = false;
+      render();
+    }
+  }
+
+  /* ---------- Context Attachment (ui/update-model-context) ---------- */
+  async function toggleAttachEvent(ev){
+    const ctxId = `${ev.calendarId || 'primary'}:${ev.id}`;
+    if (state.attached.has(ctxId)){
+      state.attached.delete(ctxId);
+      await hostRpc('ui/update-model-context', { id: `gcal:${ctxId}`, remove: true }, 5000).catch(() => {});
+      toast(t('toast.detached'));
+      render();
+      return;
+    }
+    try {
+      const payload = await appCall('panel_get_context_payload', {
+        kind: 'event',
+        calendarId: ev.calendarId || 'primary',
+        eventId: ev.id,
+      });
+      const label = payload.label || ev.summary || t('event.untitled');
+      await hostRpc('ui/update-model-context', {
+        id: `gcal:${ctxId}`,
+        label,
+        content: [{ type: 'text', text: payload.text }],
+      }, 5000).catch(() => {});
+      state.attached.set(ctxId, { id: ctxId, label, color: ev.color || '#039be5' });
+      toast(t('toast.attached', { name: label }));
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err));
+    }
+    render();
+  }
+
+  async function attachCurrentSchedule(){
+    const cur = parseYmd(state.cursorYmd);
+    let s, e, label;
+    if (state.view === 'day'){
+      s = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 0, 0, 0);
+      e = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 23, 59, 59);
+      label = fmtDateLabel(cur);
+    } else if (state.view === 'week'){
+      s = startOfWeek(cur, state.weekStartsOn);
+      e = addDays(s, 6); e.setHours(23, 59, 59, 999);
+      label = `${t('fmt.md', { m: t('mon.' + s.getMonth()), d: s.getDate() })} – ${t('fmt.md', { m: t('mon.' + e.getMonth()), d: e.getDate() })}`;
+    } else if (state.view === 'month'){
+      s = new Date(cur.getFullYear(), cur.getMonth(), 1, 0, 0, 0);
+      e = new Date(cur.getFullYear(), cur.getMonth() + 1, 0, 23, 59, 59);
+      label = fmtMonthYear(cur);
+    } else {
+      s = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 0, 0, 0);
+      e = addDays(s, 14); e.setHours(23, 59, 59, 999);
+      label = `${t('view.agenda')} (${fmtDateLabel(cur)})`;
+    }
+    try {
+      const payload = await appCall('panel_get_context_payload', {
+        kind: 'agenda',
+        label,
+        timeMin: s.toISOString(),
+        timeMax: e.toISOString(),
+      });
+      const ctxId = payload.id || `agenda:${ymdOf(s)}`;
+      await hostRpc('ui/update-model-context', {
+        id: `gcal:${ctxId}`,
+        label,
+        content: [{ type: 'text', text: payload.text }],
+      }, 5000).catch(() => {});
+      state.attached.set(ctxId, { id: ctxId, label, color: '#0b57d0' });
+      toast(t('toast.attached', { name: label }));
+      render();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function clearAllAttached(){
+    const ids = [...state.attached.keys()];
+    state.attached.clear();
+    for (const id of ids){
+      await hostRpc('ui/update-model-context', { id: `gcal:${id}`, remove: true }, 5000).catch(() => {});
+    }
+    toast(t('toast.detached'));
+    render();
+  }
+
+  /* ---------- Event Modal Helper ---------- */
+  function openEventEditor(ev = null, prefill = {}){
+    const writable = state.calendars.filter(c => c.canWrite);
+    const defaultCalId = ev?.calendarId || writable.find(c => c.primary)?.id || writable[0]?.id || 'primary';
+
+    let allDay = false, startDate = prefill.date || state.cursorYmd, endDate = prefill.date || state.cursorYmd;
+    let startTime = prefill.startTime || '09:00', endTime = prefill.endTime || '10:00';
+    let repeatKey = 'none', reminderMinutes = 'default';
+
+    if (ev){
+      allDay = Boolean(ev.allDay);
+      if (allDay){
+        startDate = ev.start.slice(0, 10);
+        endDate = ev.displayEndDate || startDate;
+      } else {
+        const s = new Date(ev.start);
+        const e = new Date(ev.end);
+        if (Number.isFinite(s.getTime())){
+          startDate = ymdOf(s);
+          startTime = `${pad2(s.getHours())}:${pad2(s.getMinutes())}`;
+        }
+        if (Number.isFinite(e.getTime())){
+          endDate = ymdOf(e);
+          endTime = `${pad2(e.getHours())}:${pad2(e.getMinutes())}`;
+        }
+      }
+      const r0 = (ev.recurrence || [])[0] || '';
+      for (const [k, rule] of Object.entries(RECURRENCE_RULES)){
+        if (rule && r0.startsWith(rule)) { repeatKey = k; break; }
+      }
+      if (ev.reminders && ev.reminders.useDefault === false){
+        const ov = ev.reminders.overrides?.[0];
+        reminderMinutes = ov ? String(ov.minutes) : '-1';
+      }
+    }
+
+    state.modal = {
+      type: 'event',
+      isEdit: Boolean(ev),
+      eventId: ev?.id || '',
+      calendarId: defaultCalId,
+      summary: ev?.summary || '',
+      allDay,
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      repeatKey,
+      location: ev?.location || '',
+      addMeetLink: false,
+      hasMeet: Boolean(ev?.meetLink),
+      attendeesText: (ev?.attendees || []).filter(a => !a.self).map(a => a.email).join(', '),
+      colorId: ev?.colorId || '',
+      reminderMinutes,
+      description: ev?.description || '',
+      notify: false,
+      busy: false,
+      err: '',
+    };
+    render();
+  }
+
+  /* ---------- Rendering Helpers ---------- */
+  function avatarHtml(acct, size = 26){
+    const email = acct?.email || '';
+    const bg = colorFor(email || acct?.name || 'C');
+    const pic = acct?.picture || '';
+    const canImg = pic && pic.startsWith('https://lh3.googleusercontent.com/') && !avatarFailed.has(pic);
+    return `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .44)}px;background:${bg}">
+      ${esc(initialsOf(acct?.name || email))}
+      ${canImg ? `<img class="avatar-img" data-avatar="${esc(pic)}" alt="">` : ''}
+    </span>`;
+  }
+
+  function hydrateAvatars(){
+    document.querySelectorAll('img.avatar-img[data-avatar]').forEach((img) => {
+      const src = img.getAttribute('data-avatar');
+      if (src && !img.getAttribute('src')) img.setAttribute('src', src);
+    });
+  }
+
+  function renderLogin(){
+    const step = state.loginStep;
+    const isBusy = state.loginBusy;
+    return `
+      <div class="login-wrap">
+        <div class="login-card">
+          <div class="login-head">
+            ${calMark(44)}
+            <h2>${esc(t('brand'))}</h2>
+          </div>
+
+          ${state.loginError ? `<div class="alert-box danger">${ICONS.warn}<span>${esc(state.loginError)}</span></div>` : ''}
+
+          ${step === 'waiting' ? `
+            <div class="loopback-box">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:500">
+                <span class="pulse-dot"></span>
+                <span>${esc(t('login.waiting'))}</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary btn-sm" style="flex:1" data-act="oauth-reopen">${esc(t('login.reopen'))}</button>
+                <button class="btn btn-sm" data-act="oauth-cancel">${esc(t('login.cancel'))}</button>
+              </div>
+            </div>
+          ` : step === 'config' ? `
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button class="btn btn-sm" style="width:100%" data-act="pick-cred-json">${ICONS.upload}<span>${esc(t('login.import_json'))}</span></button>
+              <input class="text-input" id="cidInput" value="${esc(state.clientIdInput)}" placeholder="${esc(t('login.cid_ph'))}">
+              <input class="text-input" id="csecInput" type="password" value="${esc(state.clientSecretInput)}" placeholder="${esc(t('login.csec_ph'))}">
+              <div class="scope-seg">
+                <button class="${state.loginScope === 'calendar' ? 'active' : ''}" data-act="login-scope" data-val="calendar">${esc(t('login.scope_full'))}</button>
+                <button class="${state.loginScope === 'calendar.readonly' ? 'active' : ''}" data-act="login-scope" data-val="calendar.readonly">${esc(t('login.scope_ro'))}</button>
+              </div>
+              <button class="login-btn-primary" ${isBusy ? 'disabled' : ''} data-act="oauth-continue">${esc(t('login.continue'))}</button>
+              <button class="login-btn-sec" data-act="login-back">${esc(t('login.cancel'))}</button>
+            </div>
+          ` : step === 'token' ? `
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <input class="text-input" id="tokenInput" type="password" value="${esc(state.tokenInput)}" placeholder="${esc(t('login.token_ph'))}">
+              <button class="login-btn-primary" ${isBusy ? 'disabled' : ''} data-act="token-connect">${esc(t('login.connect'))}</button>
+              <button class="login-btn-sec" data-act="login-back">${esc(t('login.cancel'))}</button>
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button class="login-btn-primary" ${isBusy ? 'disabled' : ''} data-act="login-google">${esc(t('login.google'))}</button>
+              <button class="login-btn-sec" ${isBusy ? 'disabled' : ''} data-act="login-token">${ICONS.key}<span>${esc(t('login.token'))}</span></button>
+              ${state.auth?.hasClientId ? `<button class="btn-ghost" style="align-self:center;font-size:12px;padding:4px 8px;border-radius:8px" data-act="login-config">${esc(t('login.config'))}</button>` : ''}
+            </div>
+          `}
+        </div>
+      </div>`;
+  }
+
+  function renderMiniCalendar(){
+    const first = new Date(state.miniYear, state.miniMonth, 1);
+    const gridStart = startOfWeek(first, state.weekStartsOn);
+    const todayYmd = ymdOf(new Date());
+    const dows = [];
+    for (let i = 0; i < 7; i++) dows.push((state.weekStartsOn + i) % 7);
+
+    // Precompute event-dot dates
+    const dotDays = new Set();
+    for (let i = 0; i < 42; i++){
+      const ymd = ymdOf(addDays(gridStart, i));
+      if (state.events.some(ev => eventOccursOnYmd(ev, ymd))) dotDays.add(ymd);
+    }
+
+    const cells = [];
+    for (let i = 0; i < 42; i++){
+      const d = addDays(gridStart, i);
+      const ymd = ymdOf(d);
+      const other = d.getMonth() !== state.miniMonth;
+      const isToday = ymd === todayYmd;
+      const isSel = ymd === state.cursorYmd && !isToday;
+      cells.push(`
+        <button class="mini-day ${other ? 'other' : ''} ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-act="pick-date" data-val="${ymd}">
+          <span>${d.getDate()}</span>
+          ${dotDays.has(ymd) ? '<span class="mini-dot"></span>' : ''}
+        </button>`);
+    }
+
+    return `
+      <div class="mini-cal">
+        <div class="mini-head">
+          <span class="mini-title">${esc(fmtMonthYear(first))}</span>
+          <div style="display:flex;gap:2px">
+            <button class="icon-btn sm" data-act="mini-prev">${ICONS.chevLeft}</button>
+            <button class="icon-btn sm" data-act="mini-next">${ICONS.chevRight}</button>
+          </div>
+        </div>
+        <div class="mini-grid">
+          ${dows.map(d => `<div class="mini-dow">${esc(t('dow.' + d))}</div>`).join('')}
+          ${cells.join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderCalendarList(){
+    const mine = state.calendars.filter(c => c.canWrite);
+    const other = state.calendars.filter(c => !c.canWrite);
+    const renderRow = (c) => `
+      <button class="cal-item" data-act="toggle-cal" data-id="${esc(c.id)}">
+        <span class="cal-check" style="border-color:${esc(c.backgroundColor)};background:${c.visible ? esc(c.backgroundColor) : 'transparent'}">${c.visible ? ICONS.check : ''}</span>
+        <span class="cal-name">${esc(c.summary)}</span>
+        ${!c.canWrite ? `<span class="cal-ro">${esc(t('cal.readonly'))}</span>` : ''}
+      </button>`;
+
+    return `
+      <div class="cal-sec">
+        <div class="cal-sec-head">
+          <span>${esc(t('cal.my'))}</span>
+          <button class="icon-btn sm" data-act="open-new-cal" title="${esc(t('cal.new'))}">${ICONS.plus}</button>
+        </div>
+        ${mine.map(renderRow).join('')}
+      </div>
+      ${other.length ? `
+        <div class="cal-sec">
+          <div class="cal-sec-head"><span>${esc(t('cal.other'))}</span></div>
+          ${other.map(renderRow).join('')}
+        </div>` : ''}`;
+  }
+
+  function renderPeriodTitle(){
+    const cur = parseYmd(state.cursorYmd);
+    if (state.view === 'day'){
+      return `${fmtDateLabel(cur)} · ${t('dow_long.' + cur.getDay())}`;
+    }
+    if (state.view === 'week'){
+      const s = startOfWeek(cur, state.weekStartsOn);
+      const e = addDays(s, 6);
+      if (s.getMonth() === e.getMonth()){
+        return `${fmtMonthYear(s)} (${s.getDate()}–${e.getDate()})`;
+      }
+      return `${t('fmt.md', { m: t('mon.' + s.getMonth()), d: s.getDate() })} – ${t('fmt.md', { m: t('mon.' + e.getMonth()), d: e.getDate() })}`;
+    }
+    return fmtMonthYear(cur);
+  }
+
+  function renderAgendaList(eventsList, isSearch){
+    if (state.loadingList && !eventsList.length){
+      return `<div class="sk-list"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>`;
+    }
+    if (!eventsList.length){
+      const key = isSearch ? 'search' : 'agenda';
+      return `
+        <div class="empty-state">
+          ${calMark(40)}
+          <h4>${esc(t(`empty.${key}.t`))}</h4>
+          <p>${esc(t(`empty.${key}.d`))}</p>
+          ${!isSearch ? `<button class="btn btn-primary btn-sm" style="margin-top:6px" data-act="open-new-event">${ICONS.plus}<span>${esc(t('create.event'))}</span></button>` : ''}
+        </div>`;
+    }
+
+    const groups = new Map();
+    const cur = parseYmd(state.cursorYmd);
+    const minYmd = isSearch ? '' : ymdOf(cur);
+    const maxYmd = isSearch ? '' : ymdOf(addDays(cur, 30));
+
+    for (const ev of eventsList){
+      const ymd = ev.allDay ? ev.start.slice(0, 10) : ymdOf(new Date(ev.start));
+      if (!isSearch && (ymd < minYmd || ymd > maxYmd)) continue;
+      if (!groups.has(ymd)) groups.set(ymd, []);
+      groups.get(ymd).push(ev);
+    }
+
+    if (!groups.size){
+      return `
+        <div class="empty-state">
+          ${calMark(40)}
+          <h4>${esc(t('empty.agenda.t'))}</h4>
+          <p>${esc(t('empty.agenda.d'))}</p>
+          <button class="btn btn-primary btn-sm" style="margin-top:6px" data-act="open-new-event">${ICONS.plus}<span>${esc(t('create.event'))}</span></button>
+        </div>`;
+    }
+
+    const todayYmd = ymdOf(new Date());
+    const sortedDays = [...groups.keys()].sort();
+    return `
+      <div class="agenda-wrap">
+        ${sortedDays.map(ymd => {
+          const d = parseYmd(ymd);
+          const isToday = ymd === todayYmd;
+          const evs = groups.get(ymd);
+          return `
+            <div class="agenda-day ${isToday ? 'is-today' : ''}">
+              <div class="agenda-date-col">
+                <span class="agenda-dow">${esc(t('dow_long.' + d.getDay()))}</span>
+                <span class="agenda-num">${d.getDate()}</span>
+                <span class="agenda-month-tag">${esc(t('mon.' + d.getMonth()))}</span>
+              </div>
+              <div class="agenda-events">
+                ${evs.map(ev => {
+                  const key = eventKey(ev);
+                  const ctxId = `${ev.calendarId || 'primary'}:${ev.id}`;
+                  const sel = state.selectedKey === key;
+                  const att = state.attached.has(ctxId);
+                  const rsvp = ev.selfResponseStatus;
+                  return `
+                    <div class="agenda-card ${sel ? 'selected' : ''} ${rsvp === 'declined' ? 'declined' : ''} ${rsvp === 'needsAction' ? 'needs-action' : ''}" data-act="select-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}">
+                      <div class="agenda-bar" style="background:${esc(ev.color || '#039be5')}"></div>
+                      <div class="agenda-body">
+                        <div class="agenda-top">
+                          <span class="agenda-title">${esc(ev.summary || t('event.untitled'))}</span>
+                          ${ev.recurrence?.length || ev.recurringEventId ? `<span style="color:var(--fg-subtle);display:inline-flex">${ICONS.repeat}</span>` : ''}
+                          ${rsvp ? `<span class="rsvp-pill ${esc(rsvp)}">${esc(t('rsvp.' + rsvp))}</span>` : ''}
+                          ${att ? `<span class="rsvp-pill needsAction">Larry</span>` : ''}
+                        </div>
+                        <div class="agenda-meta">
+                          <span class="agenda-time">${esc(fmtTimeRange(ev))}</span>
+                          ${ev.location ? `<span>· ${esc(ev.location)}</span>` : ''}
+                          ${ev.meetLink ? `<button class="meet-chip" data-act="open-web" data-url="${esc(ev.meetLink)}">${ICONS.video}<span>Meet</span></button>` : ''}
+                          ${ev.calendarSummary ? `<span style="opacity:.78">${esc(ev.calendarSummary)}</span>` : ''}
+                        </div>
+                        ${rsvp === 'needsAction' ? `
+                          <div class="inline-rsvp">
+                            <button class="rsvp-mini" data-act="rsvp" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" data-val="accepted">${esc(t('rsvp.accepted'))}</button>
+                            <button class="rsvp-mini" data-act="rsvp" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" data-val="tentative">${esc(t('rsvp.tentative'))}</button>
+                            <button class="rsvp-mini" data-act="rsvp" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" data-val="declined">${esc(t('rsvp.declined'))}</button>
+                          </div>` : ''}
+                      </div>
+                      <div class="agenda-actions">
+                        <button class="icon-btn sm hover-only" data-act="attach-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" title="${esc(t('act.attach'))}">${ICONS.paperclip}</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function renderTimeGrid(numDays){
+    const cur = parseYmd(state.cursorYmd);
+    const startDay = numDays === 7 ? startOfWeek(cur, state.weekStartsOn) : cur;
+    const days = [];
+    for (let i = 0; i < numDays; i++) days.push(addDays(startDay, i));
+    const todayYmd = ymdOf(new Date());
+    const now = new Date();
+    const nowTop = (now.getHours() * 60 + now.getMinutes()) * (48 / 60);
+
+    const colsTemplate = `52px repeat(${numDays}, minmax(0, 1fr))`;
+
+    const hasAnyAllDay = days.some(d => {
+      const ymd = ymdOf(d);
+      return state.events.some(ev => ev.allDay && eventOccursOnYmd(ev, ymd));
+    });
+
+    const hours = [];
+    for (let h = 0; h < 24; h++) hours.push(h);
+
+    return `
+      <div class="time-view">
+        <div class="time-scroll-x">
+          <div class="time-inner ${numDays === 7 ? 'is-week' : ''}">
+            <div class="time-header" style="grid-template-columns:${colsTemplate}">
+              <div class="time-gutter-hd">${esc((state.settings?.timezone || '').split('/').pop() || '')}</div>
+              ${days.map(d => {
+                const ymd = ymdOf(d);
+                return `
+                  <button class="day-hd-cell ${ymd === todayYmd ? 'is-today' : ''}" data-act="zoom-day" data-val="${ymd}">
+                    <span class="day-hd-dow">${esc(t('dow_long.' + d.getDay()))}</span>
+                    <span class="day-hd-num">${d.getDate()}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+
+            ${hasAnyAllDay ? `
+              <div class="allday-row" style="grid-template-columns:${colsTemplate}">
+                <div class="allday-gutter">${esc(t('event.allday'))}</div>
+                ${days.map(d => {
+                  const ymd = ymdOf(d);
+                  const adEvs = state.events.filter(ev => ev.allDay && eventOccursOnYmd(ev, ymd));
+                  return `<div class="allday-cell">${adEvs.map(ev => `
+                    <button class="allday-pill" style="background:${esc(ev.color || '#039be5')}" data-act="select-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}">
+                      <span>${esc(ev.summary || t('event.untitled'))}</span>
+                    </button>`).join('')}</div>`;
+                }).join('')}
+              </div>` : ''}
+
+            <div class="time-body-scroll" id="timeBodyScroll">
+              <div class="time-grid" style="grid-template-columns:${colsTemplate}">
+                <div class="time-gutter">
+                  ${hours.slice(1).map(h => `<div class="time-hour-lbl" style="top:${h * 48}px">${pad2(h)}:00</div>`).join('')}
+                </div>
+                ${days.map(d => {
+                  const ymd = ymdOf(d);
+                  const dayTimed = state.events.filter(ev => !ev.allDay && eventOccursOnYmd(ev, ymd));
+                  const laid = layoutDayEvents(dayTimed, ymd);
+                  return `
+                    <div class="day-col">
+                      ${hours.map(h => `<div class="hour-slot" data-act="slot-create" data-date="${ymd}" data-hour="${h}"></div>`).join('')}
+                      ${ymd === todayYmd ? `<div class="now-indicator" style="top:${nowTop.toFixed(1)}px"></div>` : ''}
+                      ${laid.map(item => {
+                        const ev = item.ev;
+                        const top = (item.startMin * 48) / 60;
+                        const height = Math.max(20, ((item.endMin - item.startMin) * 48) / 60 - 2);
+                        const wPct = 100 / item.cols;
+                        const leftPct = item.col * wPct;
+                        const key = eventKey(ev);
+                        const rsvp = ev.selfResponseStatus;
+                        return `
+                          <div class="ev-block ${state.selectedKey === key ? 'selected' : ''} ${rsvp === 'declined' ? 'declined' : ''} ${rsvp === 'tentative' || rsvp === 'needsAction' ? 'tentative' : ''}"
+                            style="top:${top.toFixed(1)}px;height:${height.toFixed(1)}px;left:calc(${leftPct.toFixed(2)}% + 2px);width:calc(${wPct.toFixed(2)}% - 4px);background:${esc(ev.color || '#039be5')}"
+                            data-act="select-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}">
+                            <div class="ev-block-title">${esc(ev.summary || t('event.untitled'))}</div>
+                            ${height >= 34 ? `<div class="ev-block-time">${esc(fmtHm(ev.start))} – ${esc(fmtHm(ev.end))}</div>` : ''}
+                          </div>`;
+                      }).join('')}
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderMonthView(){
+    const cur = parseYmd(state.cursorYmd);
+    const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
+    const gridStart = startOfWeek(first, state.weekStartsOn);
+    const todayYmd = ymdOf(new Date());
+    const dows = [];
+    for (let i = 0; i < 7; i++) dows.push((state.weekStartsOn + i) % 7);
+
+    const cells = [];
+    for (let i = 0; i < 42; i++){
+      const d = addDays(gridStart, i);
+      const ymd = ymdOf(d);
+      const other = d.getMonth() !== cur.getMonth();
+      const evs = state.events.filter(ev => eventOccursOnYmd(ev, ymd));
+      const maxShow = state.isNarrow ? 2 : 3;
+      const shown = evs.slice(0, maxShow);
+      const extra = evs.length - shown.length;
+      cells.push(`
+        <div class="month-cell ${other ? 'other' : ''} ${ymd === todayYmd ? 'is-today' : ''}" data-act="slot-create" data-date="${ymd}" data-hour="9">
+          <div class="mc-head"><button class="mc-num" data-act="zoom-day" data-val="${ymd}">${d.getDate()}</button></div>
+          ${shown.map(ev => ev.allDay ? `
+            <button class="mc-ev allday" style="background:${esc(ev.color || '#039be5')}" data-act="select-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}">
+              <span style="overflow:hidden;text-overflow:ellipsis">${esc(ev.summary || t('event.untitled'))}</span>
+            </button>` : `
+            <button class="mc-ev timed" data-act="select-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}">
+              <span class="mc-ev-dot" style="background:${esc(ev.color || '#039be5')}"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis">${esc(fmtHm(ev.start))} ${esc(ev.summary || t('event.untitled'))}</span>
+            </button>`).join('')}
+          ${extra > 0 ? `<button class="mc-more" data-act="zoom-day" data-val="${ymd}">${esc(t('event.more', { n: extra }))}</button>` : ''}
+        </div>`);
+    }
+
+    return `
+      <div class="month-view">
+        <div class="month-dows">${dows.map(d => `<div class="month-dow">${esc(t('dow_long.' + d))}</div>`).join('')}</div>
+        <div class="month-grid">${cells.join('')}</div>
+      </div>`;
+  }
+
+  function renderDetailDrawer(){
+    const ev = state.detailEvent;
+    if (!ev) return '';
+    const ctxId = `${ev.calendarId || 'primary'}:${ev.id}`;
+    const attached = state.attached.has(ctxId);
+    const hasRsvp = Boolean(ev.selfResponseStatus) || (ev.attendees || []).some(a => a.self);
+    const rem = ev.reminders;
+    let remText = t('event.rem_default');
+    if (rem && rem.useDefault === false){
+      if (!rem.overrides?.length) remText = t('event.rem_none');
+      else {
+        const mins = Number(rem.overrides[0].minutes) || 0;
+        if (mins >= 1440 && mins % 1440 === 0) remText = t('event.rem_day', { n: mins / 1440 });
+        else if (mins >= 60 && mins % 60 === 0) remText = t('event.rem_hr', { n: mins / 60 });
+        else remText = t('event.rem_min', { n: mins });
+      }
+    }
+
+    return `
+      <div class="drawer">
+        <div class="drawer-head">
+          <button class="icon-btn sm ${attached ? 'active' : ''}" data-act="attach-event" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" title="${esc(attached ? t('act.detach') : t('act.attach'))}">${ICONS.paperclip}</button>
+          ${ev.canWrite ? `<button class="icon-btn sm" data-act="open-edit-event" title="${esc(t('act.edit'))}">${ICONS.edit}</button>` : ''}
+          ${ev.canWrite ? `<button class="icon-btn sm" data-act="open-delete-event" title="${esc(t('act.delete'))}">${ICONS.trash}</button>` : ''}
+          ${ev.htmlLink ? `<button class="icon-btn sm" data-act="open-web" data-url="${esc(ev.htmlLink)}" title="${esc(t('act.open_web'))}">${ICONS.ext}</button>` : ''}
+          <button class="icon-btn sm" data-act="close-detail">${ICONS.close}</button>
+        </div>
+
+        <div class="drawer-body">
+          <div class="drawer-ev-head">
+            <span class="drawer-color-sq" style="background:${esc(ev.color || '#039be5')}"></span>
+            <div style="min-width:0;flex:1">
+              <div class="drawer-ev-title">${esc(ev.summary || t('event.untitled'))}</div>
+              <div class="drawer-ev-when">${esc(fmtEventWhenFull(ev))}</div>
+              ${ev.recurrence?.length || ev.recurringEventId ? `<div style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--fg-subtle);margin-top:3px">${ICONS.repeat}<span>${esc(t('event.recurring'))}</span></div>` : ''}
+            </div>
+          </div>
+
+          ${ev.meetLink ? `
+            <div class="detail-row">
+              <span class="detail-ic">${ICONS.video}</span>
+              <div class="detail-val" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-primary btn-sm" data-act="open-web" data-url="${esc(ev.meetLink)}">${ICONS.video}<span>${esc(t('event.join_meet'))}</span></button>
+                <button class="icon-btn sm" data-act="copy-link" data-url="${esc(ev.meetLink)}" title="${esc(t('event.copy_meet'))}">${ICONS.copy}</button>
+              </div>
+            </div>` : ''}
+
+          ${ev.location ? `
+            <div class="detail-row">
+              <span class="detail-ic">${ICONS.pin}</span>
+              <div class="detail-val">${esc(ev.location)}</div>
+            </div>` : ''}
+
+          ${ev.calendarSummary ? `
+            <div class="detail-row">
+              <span class="detail-ic">${ICONS.calendar}</span>
+              <div class="detail-val">${esc(ev.calendarSummary)}</div>
+            </div>` : ''}
+
+          <div class="detail-row">
+            <span class="detail-ic">${ICONS.bell}</span>
+            <div class="detail-val">${esc(remText)}</div>
+          </div>
+
+          ${ev.attendees?.length ? `
+            <div class="detail-row">
+              <span class="detail-ic">${ICONS.people}</span>
+              <div class="detail-val">
+                <div style="font-weight:500">${esc(t('event.guests', { n: ev.attendees.length }))}</div>
+                <div class="att-list">
+                  ${ev.attendees.map(a => {
+                    const mark = a.responseStatus === 'accepted' ? '✓' : a.responseStatus === 'tentative' ? '?' : a.responseStatus === 'declined' ? '×' : '•';
+                    return `
+                      <div class="att-row">
+                        <span class="att-dot ${esc(a.responseStatus)}">${mark}</span>
+                        <div style="min-width:0;flex:1">
+                          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.displayName || a.email)}</div>
+                          ${a.organizer ? `<div style="font-size:10.5px;color:var(--fg-subtle)">${esc(t('event.organizer'))}</div>` : a.optional ? `<div style="font-size:10.5px;color:var(--fg-subtle)">${esc(t('event.optional'))}</div>` : ''}
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>` : ''}
+
+          ${ev.description ? `
+            <div class="detail-row">
+              <span class="detail-ic">${ICONS.alignLeft}</span>
+              <div class="detail-val"><div class="desc-box">${esc(ev.description)}</div></div>
+            </div>` : ''}
+        </div>
+
+        ${hasRsvp ? `
+          <div class="rsvp-bar">
+            <span style="font-size:12px;font-weight:500;color:var(--fg-muted)">${esc(t('rsvp.going'))}</span>
+            <div class="rsvp-btns">
+              <button class="rsvp-btn ${ev.selfResponseStatus === 'accepted' ? 'active' : ''}" data-act="rsvp" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" data-val="accepted">${esc(t('rsvp.accepted'))}</button>
+              <button class="rsvp-btn ${ev.selfResponseStatus === 'tentative' ? 'active' : ''}" data-act="rsvp" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" data-val="tentative">${esc(t('rsvp.tentative'))}</button>
+              <button class="rsvp-btn ${ev.selfResponseStatus === 'declined' ? 'active' : ''}" data-act="rsvp" data-cal="${esc(ev.calendarId)}" data-id="${esc(ev.id)}" data-val="declined">${esc(t('rsvp.declined'))}</button>
+            </div>
+          </div>` : ''}
+      </div>`;
+  }
+
+  function renderContextBar(){
+    if (!state.attached.size) return '';
+    return `
+      <div class="larry-ctx-bar">
+        <span class="larry-ctx-label">${ICONS.paperclip}<span>${esc(t('ctx.label'))}</span></span>
+        <div class="ctx-pills">
+          ${[...state.attached.values()].map(a => `
+            <span class="ctx-pill">
+              <span style="width:7px;height:7px;border-radius:999px;background:${esc(a.color || '#0b57d0')};flex:none"></span>
+              <span>${esc(a.label)}</span>
+              <button data-act="remove-attached" data-id="${esc(a.id)}" aria-label="Remove">${ICONS.close}</button>
+            </span>
+          `).join('')}
+        </div>
+        <button class="btn btn-sm btn-ghost" data-act="clear-attached">${esc(t('ctx.clear'))}</button>
+      </div>`;
+  }
+
+  function renderMenu(){
+    if (!state.menu) return '';
+    const m = state.menu;
+    let body = '';
+    if (m.type === 'create'){
+      body = `
+        <button class="menu-item" data-act="open-new-event">${ICONS.calendar}<span>${esc(t('create.event'))}</span></button>
+        <button class="menu-item" data-act="open-quick-add">${ICONS.bolt}<span>${esc(t('create.quick'))}</span></button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" data-act="open-new-cal">${ICONS.plus}<span>${esc(t('create.calendar'))}</span></button>`;
+    } else if (m.type === 'account'){
+      const acct = state.auth?.account;
+      const accounts = state.auth?.accounts || [];
+      body = `
+        <div class="menu-head">
+          <div style="display:flex;align-items:center;gap:9px">
+            ${avatarHtml(acct, 34)}
+            <div style="min-width:0">
+              <div style="font-weight:600;font-size:13px">${esc(acct?.name || '')}</div>
+              <div style="font-size:11.5px;color:var(--fg-subtle);overflow:hidden;text-overflow:ellipsis">${esc(acct?.email || '')}</div>
+            </div>
+          </div>
+          ${state.settings?.timezone ? `<div style="font-size:11px;color:var(--fg-subtle);margin-top:8px">${esc(t('acct.tz'))}: ${esc(state.settings.timezone)}</div>` : ''}
+        </div>
+        <div class="menu-sep"></div>
+        <button class="menu-item" data-act="toggle-week-start">
+          ${ICONS.calendar}
+          <span>${esc(t('acct.week_start'))}</span>
+          <span class="m-sub">${esc(state.weekStartsOn === 0 ? t('acct.sun') : t('acct.mon'))}</span>
+        </button>
+        ${accounts.length > 1 ? `<div class="menu-sep"></div>` + accounts.map(a => `
+          <button class="menu-item" data-act="switch-account" data-email="${esc(a.email)}">
+            ${avatarHtml(a, 20)}
+            <span style="overflow:hidden;text-overflow:ellipsis">${esc(a.email)}</span>
+            ${a.email === acct?.email ? `<span class="m-sub" style="color:var(--accent)">✓</span>` : ''}
+          </button>`).join('') : ''}
+        <div class="menu-sep"></div>
+        <button class="menu-item" data-act="add-account">${ICONS.people}<span>${esc(t('acct.add'))}</span></button>
+        <button class="menu-item danger" data-act="signout">${ICONS.close}<span>${esc(t('acct.signout'))}</span></button>`;
+    }
+    return `<div class="menu-pop" style="left:${m.x}px;top:${m.y}px">${body}</div>`;
+  }
+
+  function renderModal(){
+    if (!state.modal) return '';
+    const m = state.modal;
+    let inner = '';
+    if (m.type === 'event'){
+      const writable = state.calendars.filter(c => c.canWrite);
+      const calOpts = writable.length ? writable : [{ id: 'primary', summary: state.auth?.account?.email || 'Primary', backgroundColor: '#039be5' }];
+      const activeCal = calOpts.find(c => c.id === m.calendarId) || calOpts[0];
+      inner = `
+        <div class="modal-head">
+          <h3>${esc(m.isEdit ? t('modal.event.edit') : t('modal.event.new'))}</h3>
+          <button class="icon-btn sm" data-act="close-modal">${ICONS.close}</button>
+        </div>
+        <div class="modal-body">
+          ${m.err ? `<div class="alert-box danger">${ICONS.warn}<span>${esc(m.err)}</span></div>` : ''}
+          <input class="text-input" id="evTitle" value="${esc(m.summary)}" placeholder="${esc(t('modal.event.title_ph'))}">
+
+          <div>
+            <label class="field-lbl">${esc(t('modal.event.calendar'))}</label>
+            <select class="select-input" id="evCal" ${m.isEdit ? 'disabled' : ''}>
+              ${calOpts.map(c => `<option value="${esc(c.id)}" ${c.id === m.calendarId ? 'selected' : ''}>${esc(c.summary)}</option>`).join('')}
+            </select>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="evAllDay" ${m.allDay ? 'checked' : ''}>
+            <span>${esc(t('modal.event.allday'))}</span>
+          </label>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-lbl">${esc(t('modal.event.start'))}</label>
+              <input class="text-input" type="date" id="evStartDate" value="${esc(m.startDate)}">
+            </div>
+            ${!m.allDay ? `
+              <div>
+                <label class="field-lbl">&nbsp;</label>
+                <input class="text-input" type="time" id="evStartTime" value="${esc(m.startTime)}">
+              </div>` : `
+              <div>
+                <label class="field-lbl">${esc(t('modal.event.end'))}</label>
+                <input class="text-input" type="date" id="evEndDate" value="${esc(m.endDate)}">
+              </div>`}
+          </div>
+
+          ${!m.allDay ? `
+            <div class="form-row-2">
+              <div>
+                <label class="field-lbl">${esc(t('modal.event.end'))}</label>
+                <input class="text-input" type="date" id="evEndDate" value="${esc(m.endDate)}">
+              </div>
+              <div>
+                <label class="field-lbl">&nbsp;</label>
+                <input class="text-input" type="time" id="evEndTime" value="${esc(m.endTime)}">
+              </div>
+            </div>` : ''}
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-lbl">${esc(t('modal.event.repeat'))}</label>
+              <select class="select-input" id="evRepeat">
+                ${['none','daily','weekly','monthly','yearly','weekdays'].map(k => `<option value="${k}" ${m.repeatKey === k ? 'selected' : ''}>${esc(t('rep.' + k))}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-lbl">${esc(t('modal.event.reminder'))}</label>
+              <select class="select-input" id="evReminder">
+                <option value="default" ${m.reminderMinutes === 'default' ? 'selected' : ''}>${esc(t('event.rem_default'))}</option>
+                <option value="-1" ${m.reminderMinutes === '-1' ? 'selected' : ''}>${esc(t('event.rem_none'))}</option>
+                <option value="10" ${m.reminderMinutes === '10' ? 'selected' : ''}>${esc(t('event.rem_min', { n: 10 }))}</option>
+                <option value="30" ${m.reminderMinutes === '30' ? 'selected' : ''}>${esc(t('event.rem_min', { n: 30 }))}</option>
+                <option value="60" ${m.reminderMinutes === '60' ? 'selected' : ''}>${esc(t('event.rem_hr', { n: 1 }))}</option>
+                <option value="1440" ${m.reminderMinutes === '1440' ? 'selected' : ''}>${esc(t('event.rem_day', { n: 1 }))}</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-lbl">${esc(t('modal.event.loc'))}</label>
+            <input class="text-input" id="evLocation" value="${esc(m.location)}" placeholder="${esc(t('modal.event.loc_ph'))}">
+          </div>
+
+          ${!m.hasMeet ? `
+            <label class="check-row">
+              <input type="checkbox" id="evMeet" ${m.addMeetLink ? 'checked' : ''}>
+              <span>${esc(t('modal.event.meet'))}</span>
+            </label>` : ''}
+
+          <div>
+            <label class="field-lbl">${esc(t('modal.event.attendees'))}</label>
+            <input class="text-input" id="evAttendees" value="${esc(m.attendeesText)}" placeholder="${esc(t('modal.event.attendees_ph'))}">
+          </div>
+
+          <div>
+            <label class="field-lbl">${esc(t('modal.event.color'))}</label>
+            <div class="color-swatches">
+              ${EVENT_COLOR_LIST.map(c => {
+                const bg = c.hex || activeCal?.backgroundColor || '#039be5';
+                return `<button class="swatch ${m.colorId === c.id ? 'active' : ''}" style="background:${esc(bg)}" data-act="pick-ev-color" data-val="${esc(c.id)}">${m.colorId === c.id ? `<span style="color:#fff">${ICONS.check}</span>` : ''}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="field-lbl">${esc(t('modal.event.desc'))}</label>
+            <textarea class="textarea-input" id="evDesc" placeholder="${esc(t('modal.event.desc_ph'))}">${esc(m.description)}</textarea>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="evNotify" ${m.notify ? 'checked' : ''}>
+            <span>${esc(t('modal.event.notify'))}</span>
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-act="close-modal">${esc(t('modal.cancel'))}</button>
+          <button class="btn btn-primary" ${m.busy ? 'disabled' : ''} data-act="save-event">${esc(m.isEdit ? t('modal.save') : t('modal.create'))}</button>
+        </div>`;
+    } else if (m.type === 'quick'){
+      inner = `
+        <div class="modal-head">
+          <h3>${esc(t('modal.quick.title'))}</h3>
+          <button class="icon-btn sm" data-act="close-modal">${ICONS.close}</button>
+        </div>
+        <div class="modal-body">
+          <input class="text-input" id="quickText" value="${esc(m.text || '')}" placeholder="${esc(t('modal.quick.ph'))}">
+          <div class="alert-box info">${ICONS.bolt}<span>${esc(t('modal.quick.hint'))}</span></div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-act="close-modal">${esc(t('modal.cancel'))}</button>
+          <button class="btn btn-primary" ${m.busy ? 'disabled' : ''} data-act="confirm-quick">${esc(t('modal.create'))}</button>
+        </div>`;
+    } else if (m.type === 'new_cal'){
+      inner = `
+        <div class="modal-head">
+          <h3>${esc(t('modal.cal.title'))}</h3>
+          <button class="icon-btn sm" data-act="close-modal">${ICONS.close}</button>
+        </div>
+        <div class="modal-body">
+          <input class="text-input" id="calName" value="${esc(m.summary || '')}" placeholder="${esc(t('modal.cal.name_ph'))}">
+          <input class="text-input" id="calDesc" value="${esc(m.description || '')}" placeholder="${esc(t('modal.cal.desc_ph'))}">
+          <div>
+            <label class="field-lbl">${esc(t('modal.cal.tz'))}</label>
+            <input class="text-input" id="calTz" value="${esc(m.timeZone || state.settings?.timezone || '')}">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-act="close-modal">${esc(t('modal.cancel'))}</button>
+          <button class="btn btn-primary" ${m.busy ? 'disabled' : ''} data-act="confirm-new-cal">${esc(t('modal.create'))}</button>
+        </div>`;
+    } else if (m.type === 'delete_event'){
+      inner = `
+        <div class="modal-head">
+          <h3>${esc(t('modal.del.title'))}</h3>
+          <button class="icon-btn sm" data-act="close-modal">${ICONS.close}</button>
+        </div>
+        <div class="modal-body">
+          <div class="alert-box danger">${ICONS.warn}<span>${esc(t('modal.del.desc', { title: m.event.summary || t('event.untitled') }))}</span></div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" data-act="close-modal">${esc(t('modal.cancel'))}</button>
+          <button class="btn btn-danger" ${m.busy ? 'disabled' : ''} data-act="confirm-delete-event">${esc(t('modal.delete'))}</button>
+        </div>`;
+    } else if (m.type === 'cals'){
+      inner = `
+        <div class="modal-head">
+          <h3>${esc(t('modal.cals.title'))}</h3>
+          <button class="icon-btn sm" data-act="close-modal">${ICONS.close}</button>
+        </div>
+        <div class="modal-body">
+          ${renderMiniCalendar()}
+          ${renderCalendarList()}
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-primary" data-act="close-modal">${esc(t('modal.close'))}</button>
+        </div>`;
+    }
+    return `<div class="modal-backdrop" data-act="modal-backdrop"><div class="modal">${inner}</div></div>`;
+  }
+
+  function renderMainContent(){
+    const q = state.query.trim();
+    if (q){
+      return `
+        <div class="search-banner">
+          <span>${esc(t('search.results', { q, n: state.events.length }))}</span>
+          <button class="btn btn-sm btn-ghost" data-act="clear-search">${esc(t('search.clear'))}</button>
+        </div>
+        <div class="gc-scroll">${renderAgendaList(state.events, true)}</div>`;
+    }
+    if (state.view === 'agenda'){
+      return `<div class="gc-scroll">${renderAgendaList(state.events, false)}</div>`;
+    }
+    if (state.view === 'day'){
+      return renderTimeGrid(1);
+    }
+    if (state.view === 'week'){
+      return renderTimeGrid(7);
+    }
+    return renderMonthView();
+  }
+
+  function render(){
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.dataset.lang = state.lang;
+    document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+    const app = document.getElementById('app');
+    app.classList.toggle('is-narrow', state.isNarrow);
+
+    if (state.mode === 'loading'){
+      app.innerHTML = `<div class="login-wrap"><div class="login-head">${calMark(42)}</div></div>`;
+      return;
+    }
+    if (state.mode === 'signed_out'){
+      app.innerHTML = renderLogin();
+      return;
+    }
+    if (state.mode === 'error' && !state.calendars.length){
+      app.innerHTML = `
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="login-head">${calMark(40)}<h2>${esc(t('brand'))}</h2></div>
+            <div class="alert-box danger">${ICONS.warn}<span>${esc(state.error)}</span></div>
+            <button class="login-btn-primary" data-act="retry">${esc(t('err.retry'))}</button>
+            <button class="login-btn-sec" data-act="signout">${esc(t('acct.signout'))}</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const hadSearchFocus = document.activeElement?.id === 'calSearch';
+    const caretPos = hadSearchFocus ? document.activeElement.selectionStart : null;
+    const prevTimeScroll = document.getElementById('timeBodyScroll')?.scrollTop;
+    const prevAgendaScroll = document.querySelector('.gc-scroll')?.scrollTop;
+
+    const acct = state.auth?.account;
+    const visCount = state.calendars.filter(c => c.visible).length;
+    const views = [
+      { id: 'agenda', label: t('view.agenda') },
+      { id: 'day', label: t('view.day') },
+      { id: 'week', label: t('view.week') },
+      { id: 'month', label: t('view.month') },
+    ];
+
+    app.innerHTML = `
+      <div class="gc-header">
+        <button class="gc-brand" data-act="go-today">${calMark(22)}<span>${esc(t('brand'))}</span></button>
+        <div class="gc-search">
+          <span style="color:var(--fg-muted);display:inline-flex">${ICONS.search}</span>
+          <input id="calSearch" value="${esc(state.query)}" placeholder="${esc(t('search.placeholder'))}">
+          ${state.query ? `<button class="icon-btn sm" data-act="clear-search">${ICONS.close}</button>` : ''}
+        </div>
+        <div class="gc-hdr-actions">
+          <button class="icon-btn" data-act="attach-schedule" title="${esc(t('act.attach_agenda'))}">${ICONS.paperclip}</button>
+          <button class="icon-btn" data-act="refresh" title="${esc(t('act.refresh'))}"><span class="${state.refreshing ? 'spin' : ''}" style="display:inline-flex">${ICONS.refresh}</span></button>
+          <button class="avatar-btn" data-act="open-account-menu" title="${esc(acct?.email || '')}">${avatarHtml(acct, 26)}</button>
+        </div>
+      </div>
+
+      <div class="compact-nav">
+        <button class="fab-mini" data-act="open-create-menu">${plusIcon(15)}<span>${esc(t('nav.create'))}</span></button>
+        <button class="nav-chip" data-act="open-cals-modal">${ICONS.calendar}<span>${esc(t('nav.calendars'))} (${visCount})</span></button>
+        ${views.map(v => `<button class="nav-chip ${state.view === v.id ? 'active' : ''}" data-act="set-view" data-val="${v.id}">${esc(v.label)}</button>`).join('')}
+      </div>
+
+      <div class="gc-body">
+        <aside class="gc-sidebar">
+          <button class="fab" data-act="open-create-menu">${plusIcon(16)}<span>${esc(t('nav.create'))}</span></button>
+          ${renderMiniCalendar()}
+          ${renderCalendarList()}
+        </aside>
+
+        <main class="gc-main">
+          <div class="gc-toolbar">
+            <button class="today-btn" data-act="go-today">${esc(t('nav.today'))}</button>
+            <div class="nav-arrows">
+              <button class="icon-btn sm" data-act="prev-period">${ICONS.chevLeft}</button>
+              <button class="icon-btn sm" data-act="next-period">${ICONS.chevRight}</button>
+            </div>
+            <div class="period-title">${esc(renderPeriodTitle())}</div>
+            <button class="icon-btn sm wide-only" data-act="open-quick-add" title="${esc(t('create.quick'))}">${ICONS.bolt}</button>
+            <div class="view-seg wide-only">
+              ${views.map(v => `<button class="${state.view === v.id ? 'active' : ''}" data-act="set-view" data-val="${v.id}">${esc(v.label)}</button>`).join('')}
+            </div>
+          </div>
+
+          ${renderMainContent()}
+          ${renderContextBar()}
+          ${renderDetailDrawer()}
+        </main>
+      </div>
+
+      ${renderMenu()}
+      ${renderModal()}
+    `;
+
+    hydrateAvatars();
+
+    const ts = document.getElementById('timeBodyScroll');
+    if (ts){
+      if (needScrollToWorkHour){
+        needScrollToWorkHour = false;
+        ts.scrollTop = 8 * 48;
+      } else if (typeof prevTimeScroll === 'number'){
+        ts.scrollTop = prevTimeScroll;
+      }
+    }
+    const as = document.querySelector('.gc-scroll');
+    if (as && typeof prevAgendaScroll === 'number') as.scrollTop = prevAgendaScroll;
+
+    if (hadSearchFocus){
+      const inp = document.getElementById('calSearch');
+      if (inp){ inp.focus(); if (caretPos != null) inp.setSelectionRange(caretPos, caretPos); }
+    }
+    if (state.modal?.type === 'quick'){
+      const inp = document.getElementById('quickText');
+      if (inp && document.activeElement !== inp) inp.focus();
+    } else if (state.modal?.type === 'new_cal'){
+      const inp = document.getElementById('calName');
+      if (inp && document.activeElement !== inp) inp.focus();
+    }
+  }
+
+  function openAnchoredMenu(type, anchorEl){
+    const appRect = document.getElementById('app').getBoundingClientRect();
+    const r = anchorEl.getBoundingClientRect();
+    const menuW = 228;
+    const menuH = 220;
+    let x = r.left - appRect.left;
+    if (x + menuW > appRect.width - 8) x = Math.max(8, r.right - appRect.left - menuW);
+    let y = r.bottom - appRect.top + 4;
+    if (y + menuH > appRect.height - 8) y = Math.max(8, r.top - appRect.top - menuH);
+    state.menu = { type, x: Math.round(x), y: Math.round(y) };
+    render();
+  }
+
+  /* ---------- Event Delegation ---------- */
+  document.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el){
+      if (state.menu && !e.target.closest('.menu-pop')){ state.menu = null; render(); }
+      return;
+    }
+
+    const act = el.dataset.act;
+    const id = el.dataset.id;
+    const val = el.dataset.val;
+    const calId = el.dataset.cal;
+    const keepMenu = act === 'open-create-menu' || act === 'open-account-menu';
+    if (!keepMenu) state.menu = null;
+
+    switch (act){
+      /* Login */
+      case 'login-google':
+        if (state.auth?.hasClientId) await beginOAuthSignIn();
+        else { state.loginStep = 'config'; state.loginError = ''; render(); }
+        break;
+      case 'login-config':
+        state.loginStep = 'config'; state.loginError = ''; render(); break;
+      case 'login-token':
+        state.loginStep = 'token'; state.loginError = ''; state.tokenInput = ''; render(); break;
+      case 'login-back':
+        state.loginStep = 'idle'; state.loginError = ''; render(); break;
+      case 'login-scope':
+        state.loginScope = val; render(); break;
+      case 'pick-cred-json':
+        document.getElementById('credInput').click(); break;
+      case 'oauth-continue':
+        if (!state.clientIdInput.trim() && !state.auth?.hasClientId){
+          state.loginError = t('login.need_cid'); render(); break;
+        }
+        await beginOAuthSignIn(); break;
+      case 'oauth-reopen':
+        if (state.pendingOAuth?.authUrl) openExternal(state.pendingOAuth.authUrl);
+        break;
+      case 'oauth-cancel':
+        stopOAuthPoll();
+        await appCall('panel_cancel_oauth', {}).catch(() => {});
+        state.pendingOAuth = null; state.loginStep = 'idle'; render(); break;
+      case 'token-connect': {
+        const tok = state.tokenInput.trim();
+        if (!tok){ state.loginError = t('login.need_token'); render(); break; }
+        state.loginBusy = true; state.loginError = ''; render();
+        try {
+          await appCall('panel_sign_in_token', { token: tok });
+          state.tokenInput = '';
+          toast(t('toast.signed_in'));
+          await loadState();
+        } catch (err) {
+          state.loginError = err instanceof Error ? err.message : String(err);
+        } finally {
+          state.loginBusy = false; render();
+        }
+        break;
+      }
+      case 'add-account':
+        state.mode = 'signed_out'; state.loginStep = 'idle'; state.loginError = ''; render(); break;
+
+      /* Navigation */
+      case 'retry': await loadState(); break;
+      case 'refresh': await loadState({ silent: true }); toast(t('toast.refreshed')); break;
+      case 'clear-search':
+        state.query = ''; await loadState(); break;
+      case 'go-today': {
+        const now = new Date();
+        state.cursorYmd = ymdOf(now);
+        state.miniYear = now.getFullYear();
+        state.miniMonth = now.getMonth();
+        state.query = '';
+        await loadState(); break;
+      }
+      case 'prev-period':
+      case 'next-period': {
+        const dir = act === 'next-period' ? 1 : -1;
+        const cur = parseYmd(state.cursorYmd);
+        let next;
+        if (state.view === 'day') next = addDays(cur, dir);
+        else if (state.view === 'week') next = addDays(cur, dir * 7);
+        else if (state.view === 'month') next = new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
+        else next = addDays(cur, dir * 14);
+        state.cursorYmd = ymdOf(next);
+        state.miniYear = next.getFullYear();
+        state.miniMonth = next.getMonth();
+        await loadState(); break;
+      }
+      case 'set-view':
+        state.view = val;
+        if (val === 'day' || val === 'week') needScrollToWorkHour = true;
+        if (!state.isNarrow) appCall('panel_set_preferences', { defaultView: val }).catch(() => {});
+        await loadState({ silent: true }); break;
+      case 'pick-date': {
+        const d = parseYmd(val);
+        state.cursorYmd = val;
+        state.miniYear = d.getFullYear();
+        state.miniMonth = d.getMonth();
+        if (state.modal?.type === 'cals') state.modal = null;
+        await loadState(); break;
+      }
+      case 'zoom-day':
+        e.stopPropagation();
+        state.cursorYmd = val;
+        state.view = 'day';
+        needScrollToWorkHour = true;
+        await loadState({ silent: true }); break;
+      case 'mini-prev':
+      case 'mini-next': {
+        const dir = act === 'mini-next' ? 1 : -1;
+        const next = new Date(state.miniYear, state.miniMonth + dir, 1);
+        state.miniYear = next.getFullYear();
+        state.miniMonth = next.getMonth();
+        await loadState({ silent: true }); break;
+      }
+
+      /* Calendars */
+      case 'toggle-cal': {
+        const cal = state.calendars.find(c => c.id === id);
+        if (!cal) break;
+        cal.visible = !cal.visible;
+        render();
+        await appCall('panel_toggle_calendar', { calendarId: id, visible: cal.visible }).catch(() => {});
+        await loadState({ silent: true }); break;
+      }
+      case 'open-cals-modal':
+        state.modal = { type: 'cals' }; render(); break;
+      case 'open-new-cal':
+        state.modal = { type: 'new_cal', summary: '', description: '', timeZone: state.settings?.timezone || '', busy: false };
+        render(); break;
+      case 'confirm-new-cal': {
+        const summary = (document.getElementById('calName')?.value || '').trim();
+        const description = (document.getElementById('calDesc')?.value || '').trim();
+        const timeZone = (document.getElementById('calTz')?.value || '').trim();
+        if (!summary) break;
+        state.modal.busy = true; render();
+        try {
+          await appCall('panel_create_calendar', { summary, description, timeZone });
+          state.modal = null;
+          toast(t('toast.cal_created'));
+          await loadState({ silent: true });
+        } catch (err) {
+          state.modal.busy = false;
+          toast(err instanceof Error ? err.message : String(err));
+          render();
+        }
+        break;
+      }
+
+      /* Event selection, Detail, CRUD & RSVP */
+      case 'select-event': {
+        e.stopPropagation();
+        const found = state.events.find(ev => ev.id === id && (!calId || ev.calendarId === calId));
+        if (found){
+          state.selectedKey = eventKey(found);
+          state.detailEvent = found;
+          render();
+        }
+        break;
+      }
+      case 'close-detail':
+        state.selectedKey = null; state.detailEvent = null; render(); break;
+      case 'slot-create': {
+        if (e.target.closest('[data-act="select-event"]') || e.target.closest('[data-act="zoom-day"]')) return;
+        const date = el.dataset.date || state.cursorYmd;
+        const hr = Math.max(0, Math.min(22, Number(el.dataset.hour) || 9));
+        openEventEditor(null, { date, startTime: `${pad2(hr)}:00`, endTime: `${pad2(hr + 1)}:00` });
+        break;
+      }
+      case 'open-new-event':
+        openEventEditor(null, { date: state.cursorYmd }); break;
+      case 'open-edit-event':
+        if (state.detailEvent) openEventEditor(state.detailEvent); break;
+      case 'pick-ev-color':
+        if (state.modal?.type === 'event'){ state.modal.colorId = val; render(); } break;
+      case 'save-event': {
+        const m = state.modal;
+        if (!m || m.type !== 'event') break;
+        const summary = m.summary.trim();
+        if (!summary){ m.err = t('modal.event.need_title'); render(); break; }
+        m.busy = true; m.err = ''; render();
+        try {
+          const attendees = m.attendeesText.split(/[,;\s]+/).map(s => s.trim()).filter(s => s.includes('@'));
+          const rule = RECURRENCE_RULES[m.repeatKey] || '';
+          const payload = {
+            calendarId: m.calendarId,
+            summary,
+            allDay: m.allDay,
+            start: m.allDay ? m.startDate : toLocalIso(m.startDate, m.startTime),
+            end: m.allDay ? m.endDate : toLocalIso(m.endDate, m.endTime),
+            endInclusive: true,
+            timeZone: state.settings?.timezone || '',
+            location: m.location.trim(),
+            description: m.description,
+            attendees,
+            colorId: m.colorId,
+            recurrence: rule ? [rule] : [],
+            addMeetLink: Boolean(m.addMeetLink),
+            sendUpdates: m.notify ? 'all' : 'none',
+            ...(m.reminderMinutes !== 'default' ? { reminderMinutes: Number(m.reminderMinutes) } : {}),
+          };
+          if (m.isEdit){
+            await appCall('panel_update_event', { ...payload, eventId: m.eventId });
+            toast(t('toast.updated'));
+          } else {
+            await appCall('panel_create_event', payload);
+            toast(t('toast.created'));
+          }
+          state.modal = null;
+          await loadState({ silent: true });
+        } catch (err) {
+          m.busy = false;
+          m.err = err instanceof Error ? err.message : String(err);
+          render();
+        }
+        break;
+      }
+      case 'open-quick-add':
+        state.modal = { type: 'quick', text: '', busy: false }; render(); break;
+      case 'confirm-quick': {
+        const text = (document.getElementById('quickText')?.value || '').trim();
+        if (!text) break;
+        state.modal.busy = true; render();
+        try {
+          await appCall('panel_quick_add', { calendarId: 'primary', text });
+          state.modal = null;
+          toast(t('toast.created'));
+          await loadState({ silent: true });
+        } catch (err) {
+          state.modal.busy = false;
+          toast(err instanceof Error ? err.message : String(err));
+          render();
+        }
+        break;
+      }
+      case 'open-delete-event':
+        if (state.detailEvent) state.modal = { type: 'delete_event', event: state.detailEvent, busy: false };
+        render(); break;
+      case 'confirm-delete-event': {
+        const ev = state.modal?.event;
+        if (!ev) break;
+        state.modal.busy = true; render();
+        try {
+          await appCall('panel_delete_event', { calendarId: ev.calendarId, eventId: ev.id });
+          state.modal = null;
+          state.detailEvent = null;
+          state.selectedKey = null;
+          toast(t('toast.deleted'));
+          await loadState({ silent: true });
+        } catch (err) {
+          state.modal.busy = false;
+          toast(err instanceof Error ? err.message : String(err));
+          render();
+        }
+        break;
+      }
+      case 'rsvp': {
+        e.stopPropagation();
+        try {
+          await appCall('panel_rsvp_event', { calendarId: calId || 'primary', eventId: id, responseStatus: val });
+          toast(t('toast.rsvp'));
+          await loadState({ silent: true });
+        } catch (err) {
+          toast(err instanceof Error ? err.message : String(err));
+        }
+        break;
+      }
+
+      /* Context Attachment */
+      case 'attach-event': {
+        e.stopPropagation();
+        const found = state.events.find(ev => ev.id === id && (!calId || ev.calendarId === calId)) || state.detailEvent;
+        if (found) await toggleAttachEvent(found);
+        break;
+      }
+      case 'attach-schedule':
+        await attachCurrentSchedule(); break;
+      case 'remove-attached':
+        state.attached.delete(id);
+        await hostRpc('ui/update-model-context', { id: `gcal:${id}`, remove: true }, 5000).catch(() => {});
+        toast(t('toast.detached'));
+        render(); break;
+      case 'clear-attached':
+        await clearAllAttached(); break;
+
+      /* Menus & Account */
+      case 'open-create-menu':
+        if (state.menu?.type === 'create'){ state.menu = null; render(); } else openAnchoredMenu('create', el);
+        break;
+      case 'open-account-menu':
+        if (state.menu?.type === 'account'){ state.menu = null; render(); } else openAnchoredMenu('account', el);
+        break;
+      case 'toggle-week-start': {
+        const next = state.weekStartsOn === 1 ? 0 : 1;
+        state.weekStartsOn = next;
+        await appCall('panel_set_preferences', { weekStartsOn: next }).catch(() => {});
+        toast(t('toast.pref_saved'));
+        await loadState({ silent: true }); break;
+      }
+      case 'switch-account':
+        await appCall('panel_switch_account', { email: el.dataset.email });
+        state.detailEvent = null; state.selectedKey = null;
+        toast(t('toast.switched'));
+        await loadState(); break;
+      case 'signout':
+        await appCall('panel_sign_out', {});
+        state.detailEvent = null; state.selectedKey = null; state.attached.clear();
+        toast(t('toast.signed_out'));
+        await loadState(); break;
+      case 'open-web':
+        e.stopPropagation();
+        openExternal(el.dataset.url); break;
+      case 'copy-link':
+        e.stopPropagation();
+        try { await navigator.clipboard?.writeText?.(el.dataset.url || ''); } catch {}
+        toast(t('toast.copied_link')); break;
+      case 'close-modal':
+        state.modal = null; render(); break;
+      case 'modal-backdrop':
+        if (e.target === el){ state.modal = null; render(); } break;
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const id = e.target?.id;
+    if (id === 'calSearch'){
+      state.query = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { void loadState(); }, 280);
+    } else if (id === 'cidInput') state.clientIdInput = e.target.value;
+    else if (id === 'csecInput') state.clientSecretInput = e.target.value;
+    else if (id === 'tokenInput') state.tokenInput = e.target.value;
+    else if (state.modal?.type === 'event'){
+      if (id === 'evTitle') state.modal.summary = e.target.value;
+      else if (id === 'evLocation') state.modal.location = e.target.value;
+      else if (id === 'evAttendees') state.modal.attendeesText = e.target.value;
+      else if (id === 'evDesc') state.modal.description = e.target.value;
+    } else if (state.modal?.type === 'quick' && id === 'quickText'){
+      state.modal.text = e.target.value;
+    } else if (state.modal?.type === 'new_cal'){
+      if (id === 'calName') state.modal.summary = e.target.value;
+      else if (id === 'calDesc') state.modal.description = e.target.value;
+      else if (id === 'calTz') state.modal.timeZone = e.target.value;
+    }
+  });
+
+  document.addEventListener('change', async (e) => {
+    const id = e.target?.id;
+    if (id === 'credInput'){
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      try {
+        const jsonText = await f.text();
+        const res = await appCall('panel_import_credentials', { jsonText });
+        state.auth = res.auth;
+        state.loginError = '';
+        toast(t('toast.cred_loaded'));
+        await beginOAuthSignIn();
+      } catch (err) {
+        state.loginError = err instanceof Error ? err.message : String(err);
+        render();
+      }
+      return;
+    }
+    if (state.modal?.type === 'event'){
+      const m = state.modal;
+      if (id === 'evCal'){ m.calendarId = e.target.value; render(); }
+      else if (id === 'evAllDay'){ m.allDay = e.target.checked; render(); }
+      else if (id === 'evStartDate'){
+        m.startDate = e.target.value;
+        if (m.endDate < m.startDate) m.endDate = m.startDate;
+        render();
+      } else if (id === 'evStartTime'){
+        m.startTime = e.target.value;
+        if (m.startDate === m.endDate && m.endTime <= m.startTime){
+          const [h, mi] = m.startTime.split(':').map(Number);
+          m.endTime = `${pad2(Math.min(23, (h || 0) + 1))}:${pad2(mi || 0)}`;
+        }
+        render();
+      } else if (id === 'evEndDate'){ m.endDate = e.target.value; }
+      else if (id === 'evEndTime'){ m.endTime = e.target.value; }
+      else if (id === 'evRepeat'){ m.repeatKey = e.target.value; }
+      else if (id === 'evReminder'){ m.reminderMinutes = e.target.value; }
+      else if (id === 'evMeet'){ m.addMeetLink = e.target.checked; }
+      else if (id === 'evNotify'){ m.notify = e.target.checked; }
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape'){
+      if (state.modal){ state.modal = null; render(); }
+      else if (state.menu){ state.menu = null; render(); }
+      else if (state.detailEvent){ state.detailEvent = null; state.selectedKey = null; render(); }
+    } else if (e.key === 'Enter'){
+      if (e.target?.id === 'quickText'){
+        document.querySelector('[data-act="confirm-quick"]')?.click();
+      } else if (e.target?.id === 'calName'){
+        document.querySelector('[data-act="confirm-new-cal"]')?.click();
+      } else if (e.target?.id === 'tokenInput'){
+        document.querySelector('[data-act="token-connect"]')?.click();
+      }
+    }
+  });
+
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.classList?.contains('avatar-img')) return;
+    const src = img.getAttribute('data-avatar') || '';
+    if (src) avatarFailed.add(src);
+    img.remove();
+  }, true);
+
+  /* Responsive width observer for Larry Agent Third Pane resize */
+  const appEl = document.getElementById('app');
+  if (typeof ResizeObserver !== 'undefined'){
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width || window.innerWidth;
+      const next = w < 640;
+      if (next !== state.isNarrow){
+        state.isNarrow = next;
+        render();
+      }
+    });
+    ro.observe(appEl);
+  } else {
+    state.isNarrow = window.innerWidth < 640;
+  }
+
+  /* ---------- Bootstrap SEP-1865 Handshake ---------- */
+  render();
+  hostRpc('ui/initialize', { protocolVersion: '2025-06-18' }, 4000)
+    .then((res) => {
+      if (res && res.hostContext) applyHostContext(res.hostContext);
+      window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized' }, '*');
+    })
+    .catch(() => {})
+    .finally(() => {
+      setTimeout(() => {
+        if (!bootLoaded && state.mode === 'loading'){
+          bootLoaded = true;
+          void loadState();
+        }
+      }, 300);
+    });
+})();
+</script>
+</body>
+</html>

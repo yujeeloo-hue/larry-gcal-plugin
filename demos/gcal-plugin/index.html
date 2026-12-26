@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google Calendar · Larry Agent Third Pane Demo</title>
+<style>
+:root, :root[data-theme="light"]{
+  color-scheme: light;
+  --outer-bg: #eef2f7;
+  --bar-bg: rgba(255,255,255,.9);
+  --bar-border: rgba(15,23,42,.12);
+  --fg: #1f1f1f;
+  --fg-muted: #5f6368;
+  --pill-bg: #e9eef6;
+  --pill-active: #0b57d0;
+  --pill-active-fg: #ffffff;
+  --pane-shadow: 0 12px 40px rgba(15,23,42,.14), 0 1px 3px rgba(15,23,42,.08);
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --outer-bg: #0c0d10;
+  --bar-bg: rgba(24,25,28,.92);
+  --bar-border: rgba(255,255,255,.1);
+  --fg: #e3e3e3;
+  --fg-muted: #9aa0a6;
+  --pill-bg: #282a2c;
+  --pill-active: #a8c7fa;
+  --pill-active-fg: #062e6f;
+  --pane-shadow: 0 16px 48px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08);
+}
+*{ box-sizing: border-box; }
+html, body{ margin:0; padding:0; height:100%; overflow:hidden; background:var(--outer-bg); color:var(--fg); font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+body{ display:flex; flex-direction:column; }
+.harness{
+  flex:none; height:48px; padding:0 16px;
+  background:var(--bar-bg); border-bottom:1px solid var(--bar-border);
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  backdrop-filter:blur(10px);
+}
+.h-title{ font-weight:600; font-size:13.5px; display:flex; align-items:center; gap:8px; }
+.h-controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.seg{ display:inline-flex; padding:2px; border-radius:999px; background:var(--pill-bg); gap:2px; }
+.seg button{
+  height:26px; padding:0 10px; border:0; border-radius:999px; background:transparent;
+  color:var(--fg-muted); font:inherit; font-size:12px; font-weight:500; cursor:pointer;
+}
+.seg button.active{ background:var(--pill-active); color:var(--pill-active-fg); font-weight:600; }
+.stage{
+  flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:18px;
+  overflow:auto;
+}
+.pane-frame{
+  height:100%; max-height:780px; border-radius:16px; overflow:hidden;
+  box-shadow:var(--pane-shadow); transition:width .2s ease;
+  background:#1b1b1b;
+}
+.pane-frame iframe{ width:100%; height:100%; border:0; display:block; }
+.ctx-toast{
+  position:fixed; right:16px; bottom:16px; max-width:340px;
+  background:var(--bar-bg); border:1px solid var(--bar-border); border-radius:12px;
+  padding:10px 12px; font-size:12px; box-shadow:var(--pane-shadow); display:none;
+}
+.ctx-toast.show{ display:block; }
+</style>
+</head>
+<body>
+<header class="harness">
+  <div class="h-title">Larry Agent · Google Calendar Third Pane Prototype</div>
+  <div class="h-controls">
+    <div class="seg" id="widthSeg">
+      <button data-w="440">440px</button>
+      <button data-w="720" class="active">720px</button>
+      <button data-w="960">960px</button>
+    </div>
+    <div class="seg" id="themeSeg">
+      <button data-theme="light">Light</button>
+      <button data-theme="dark" class="active">Dark</button>
+    </div>
+    <div class="seg" id="langSeg">
+      <button data-lang="zh" class="active">中文</button>
+      <button data-lang="en">EN</button>
+    </div>
+    <div class="seg" id="authSeg">
+      <button data-auth="in" class="active">Signed In</button>
+      <button data-auth="out">Signed Out</button>
+    </div>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="pane-frame" id="frameBox" style="width:720px">
+    <iframe id="paneIframe" src="../../ui/pane.html"></iframe>
+  </div>
+</main>
+<div class="ctx-toast" id="ctxToast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const iframe = document.getElementById('paneIframe');
+  const frameBox = document.getElementById('frameBox');
+  const ctxToast = document.getElementById('ctxToast');
+
+  let theme = 'dark';
+  let lang = 'zh';
+  let signedIn = true;
+  let weekStartsOn = 1;
+  let defaultView = 'week';
+  let seq = 100;
+
+  const EVENT_COLORS = {
+    '1': '#7986cb', '2': '#33b679', '3': '#8e24aa', '4': '#e67c73', '5': '#f6bf26',
+    '6': '#f4511e', '7': '#039be5', '8': '#616161', '9': '#3f51b5', '10': '#0b8043', '11': '#d50000',
+  };
+
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function ymdOffset(days){
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function isoOffset(days, h, m = 0){
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    d.setHours(h, m, 0, 0);
+    const offMin = -d.getTimezoneOffset();
+    const sign = offMin >= 0 ? '+' : '-';
+    const abs = Math.abs(offMin);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(h)}:${pad2(m)}:00${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+  }
+
+  const demoAccount = {
+    email: 'alex.chen@example.com',
+    name: 'Alex Chen',
+    picture: '',
+    method: 'oauth_pkce',
+    scopes: ['https://www.googleapis.com/auth/calendar'],
+    hasRefreshToken: true,
+    expiresAt: Date.now() + 3600_000,
+    signedInAt: Date.now(),
+  };
+
+  let calendars = [
+    { id: 'primary', summary: 'Alex Chen', description: 'Primary work calendar', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai', backgroundColor: '#039be5', foregroundColor: '#ffffff', primary: true, selected: true, visible: true, accessRole: 'owner', canWrite: true },
+    { id: 'team@group.calendar.google.com', summary: 'Larry Agent Product', description: 'Team syncs & launches', timeZone: 'Asia/Shanghai', backgroundColor: '#33b679', foregroundColor: '#ffffff', primary: false, selected: true, visible: true, accessRole: 'writer', canWrite: true },
+    { id: 'holidays@group.calendar.google.com', summary: 'Public Holidays', description: '', timeZone: 'Asia/Shanghai', backgroundColor: '#8e24aa', foregroundColor: '#ffffff', primary: false, selected: true, visible: true, accessRole: 'reader', canWrite: false },
+  ];
+
+  let events = [
+    {
+      id: 'ev_1', calendarId: 'primary', calendarSummary: 'Alex Chen', calendarColor: '#039be5', canWrite: true,
+      summary: 'Q4 Architecture & Plugin Roadmap Sync',
+      description: 'Review Google Calendar & Google Drive plugin milestones, OAuth UX, and release checklist.',
+      location: 'Room 4B · Building 2', status: 'confirmed', eventType: 'default', allDay: false,
+      start: isoOffset(0, 10, 0), end: isoOffset(0, 11, 0), displayEndDate: '', timeZone: 'Asia/Shanghai',
+      htmlLink: 'https://calendar.google.com/calendar/event?eid=ev_1',
+      meetLink: 'https://meet.google.com/abc-defg-hij', conferenceName: 'Google Meet',
+      colorId: '9', color: '#3f51b5',
+      organizer: { email: 'maya@example.com', displayName: 'Maya Lin', self: false },
+      attendees: [
+        { email: 'maya@example.com', displayName: 'Maya Lin', responseStatus: 'accepted', organizer: true, self: false, optional: false },
+        { email: 'alex.chen@example.com', displayName: 'Alex Chen', responseStatus: 'needsAction', organizer: false, self: true, optional: false },
+        { email: 'sam@example.com', displayName: 'Sam Rivera', responseStatus: 'tentative', organizer: false, self: false, optional: true },
+      ],
+      selfResponseStatus: 'needsAction', recurrence: ['RRULE:FREQ=WEEKLY'], recurringEventId: 'ev_1_base',
+      reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] },
+    },
+    {
+      id: 'ev_2', calendarId: 'team@group.calendar.google.com', calendarSummary: 'Larry Agent Product', calendarColor: '#33b679', canWrite: true,
+      summary: 'Design Critique: Material 3 Third Pane',
+      description: 'Check dark mode contrast, narrow pane responsive strip, and RSVP interactions.',
+      location: '', status: 'confirmed', eventType: 'default', allDay: false,
+      start: isoOffset(0, 10, 30), end: isoOffset(0, 11, 30), displayEndDate: '', timeZone: 'Asia/Shanghai',
+      htmlLink: 'https://calendar.google.com/calendar/event?eid=ev_2',
+      meetLink: 'https://meet.google.com/xyz-uvwx-rst', conferenceName: 'Google Meet',
+      colorId: '', color: '#33b679',
+      organizer: { email: 'alex.chen@example.com', displayName: 'Alex Chen', self: true },
+      attendees: [
+        { email: 'alex.chen@example.com', displayName: 'Alex Chen', responseStatus: 'accepted', organizer: true, self: true, optional: false },
+        { email: 'jordan@example.com', displayName: 'Jordan Lee', responseStatus: 'accepted', organizer: false, self: false, optional: false },
+      ],
+      selfResponseStatus: 'accepted', recurrence: [], recurringEventId: '',
+      reminders: { useDefault: true, overrides: [] },
+    },
+    {
+      id: 'ev_3', calendarId: 'primary', calendarSummary: 'Alex Chen', calendarColor: '#039be5', canWrite: true,
+      summary: 'Focus Block: Calendar Plugin Tests',
+      description: 'Write MCP server integration tests and verify ZIP archive.',
+      location: '', status: 'confirmed', eventType: 'focusTime', allDay: false,
+      start: isoOffset(0, 14, 0), end: isoOffset(0, 16, 0), displayEndDate: '', timeZone: 'Asia/Shanghai',
+      htmlLink: 'https://calendar.google.com/calendar/event?eid=ev_3',
+      meetLink: '', conferenceName: '', colorId: '2', color: '#33b679',
+      organizer: { email: 'alex.chen@example.com', displayName: 'Alex Chen', self: true },
+      attendees: [], selfResponseStatus: '', recurrence: [], recurringEventId: '',
+      reminders: { useDefault: true, overrides: [] },
+    },
+    {
+      id: 'ev_4', calendarId: 'holidays@group.calendar.google.com', calendarSummary: 'Public Holidays', calendarColor: '#8e24aa', canWrite: false,
+      summary: 'Release Freeze Window',
+      description: 'No production deploys without VP sign-off.',
+      location: '', status: 'confirmed', eventType: 'default', allDay: true,
+      start: ymdOffset(0), end: ymdOffset(2), displayEndDate: ymdOffset(1), timeZone: 'Asia/Shanghai',
+      htmlLink: 'https://calendar.google.com/calendar/event?eid=ev_4',
+      meetLink: '', conferenceName: '', colorId: '', color: '#8e24aa',
+      organizer: null, attendees: [], selfResponseStatus: '', recurrence: [], recurringEventId: '',
+      reminders: { useDefault: true, overrides: [] },
+    },
+    {
+      id: 'ev_5', calendarId: 'primary', calendarSummary: 'Alex Chen', calendarColor: '#039be5', canWrite: true,
+      summary: '1:1 with Engineering Lead',
+      description: 'Career growth & Q1 staffing plan.',
+      location: 'Coffee Bar · 1F', status: 'confirmed', eventType: 'default', allDay: false,
+      start: isoOffset(1, 15, 0), end: isoOffset(1, 15, 45), displayEndDate: '', timeZone: 'Asia/Shanghai',
+      htmlLink: 'https://calendar.google.com/calendar/event?eid=ev_5',
+      meetLink: '', conferenceName: '', colorId: '6', color: '#f4511e',
+      organizer: { email: 'lead@example.com', displayName: 'Taylor Wu', self: false },
+      attendees: [
+        { email: 'lead@example.com', displayName: 'Taylor Wu', responseStatus: 'accepted', organizer: true, self: false, optional: false },
+        { email: 'alex.chen@example.com', displayName: 'Alex Chen', responseStatus: 'accepted', organizer: false, self: true, optional: false },
+      ],
+      selfResponseStatus: 'accepted', recurrence: [], recurringEventId: '',
+      reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }] },
+    },
+    {
+      id: 'ev_6', calendarId: 'team@group.calendar.google.com', calendarSummary: 'Larry Agent Product', calendarColor: '#33b679', canWrite: true,
+      summary: 'Weekly Demo Day',
+      description: 'Show live Google Calendar plugin in Larry Agent Third Pane.',
+      location: 'Main Auditorium', status: 'confirmed', eventType: 'default', allDay: false,
+      start: isoOffset(2, 16, 0), end: isoOffset(2, 17, 0), displayEndDate: '', timeZone: 'Asia/Shanghai',
+      htmlLink: 'https://calendar.google.com/calendar/event?eid=ev_6',
+      meetLink: 'https://meet.google.com/demo-live-001', conferenceName: 'Google Meet',
+      colorId: '5', color: '#f6bf26',
+      organizer: { email: 'maya@example.com', displayName: 'Maya Lin', self: false },
+      attendees: [
+        { email: 'alex.chen@example.com', displayName: 'Alex Chen', responseStatus: 'tentative', organizer: false, self: true, optional: false },
+      ],
+      selfResponseStatus: 'tentative', recurrence: ['RRULE:FREQ=WEEKLY'], recurringEventId: 'ev_6_base',
+      reminders: { useDefault: true, overrides: [] },
+    },
+  ];
+
+  function authPayload(){
+    return {
+      signedIn,
+      account: signedIn ? demoAccount : null,
+      accounts: signedIn ? [demoAccount] : [],
+      hasClientId: true,
+      clientIdHint: 'demo-client…apps.googleusercontent.com',
+      hasClientSecret: false,
+      scopeMode: 'calendar',
+      weekStartsOn,
+      defaultView,
+      hiddenCalendarIds: calendars.filter(c => !c.visible).map(c => c.id),
+      pendingOAuth: null,
+    };
+  }
+
+  function statePayload(args = {}){
+    if (!signedIn){
+      return { mode: 'signed_out', auth: authPayload(), settings: null, calendars: [], events: [] };
+    }
+    const q = String(args.query || '').trim().toLowerCase();
+    const visibleIds = new Set(calendars.filter(c => c.visible).map(c => c.id));
+    let filtered = events.filter(ev => visibleIds.has(ev.calendarId));
+    if (q){
+      filtered = filtered.filter(ev =>
+        (ev.summary || '').toLowerCase().includes(q) ||
+        (ev.description || '').toLowerCase().includes(q) ||
+        (ev.location || '').toLowerCase().includes(q),
+      );
+    }
+    return {
+      mode: 'signed_in',
+      auth: authPayload(),
+      settings: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai', weekStart: weekStartsOn, format24HourTime: true },
+      calendars: calendars.map(c => ({ ...c })),
+      events: filtered.map(e => ({ ...e })),
+      timeMin: args.timeMin || '',
+      timeMax: args.timeMax || '',
+    };
+  }
+
+  function handlePanelTool(name, args = {}){
+    switch (name){
+      case 'panel_get_state': return statePayload(args);
+      case 'panel_toggle_calendar': {
+        const cal = calendars.find(c => c.id === args.calendarId);
+        if (cal) cal.visible = Boolean(args.visible);
+        return { ok: true };
+      }
+      case 'panel_create_calendar': {
+        const id = 'cal_' + (++seq);
+        const cal = { id, summary: args.summary, description: args.description || '', timeZone: args.timeZone || 'Asia/Shanghai', backgroundColor: '#f4511e', foregroundColor: '#ffffff', primary: false, selected: true, visible: true, accessRole: 'owner', canWrite: true };
+        calendars.push(cal);
+        return { ok: true, calendar: cal };
+      }
+      case 'panel_create_event': {
+        const cal = calendars.find(c => c.id === args.calendarId) || calendars[0];
+        const color = (args.colorId && EVENT_COLORS[args.colorId]) || cal.backgroundColor;
+        const ev = {
+          id: 'ev_' + (++seq),
+          calendarId: cal.id, calendarSummary: cal.summary, calendarColor: cal.backgroundColor, canWrite: true,
+          summary: args.summary, description: args.description || '', location: args.location || '',
+          status: 'confirmed', eventType: 'default', allDay: Boolean(args.allDay),
+          start: args.start, end: args.end || args.start, displayEndDate: args.allDay ? (args.end || args.start) : '',
+          timeZone: args.timeZone || 'Asia/Shanghai', htmlLink: 'https://calendar.google.com/',
+          meetLink: args.addMeetLink ? 'https://meet.google.com/new-meet-demo' : '',
+          conferenceName: args.addMeetLink ? 'Google Meet' : '',
+          colorId: args.colorId || '', color,
+          organizer: { email: demoAccount.email, displayName: demoAccount.name, self: true },
+          attendees: (args.attendees || []).map(em => ({ email: em, displayName: '', responseStatus: 'needsAction', organizer: false, self: false, optional: false })),
+          selfResponseStatus: '', recurrence: args.recurrence || [], recurringEventId: '',
+          reminders: { useDefault: true, overrides: [] },
+        };
+        events.push(ev);
+        return { ok: true, event: ev };
+      }
+      case 'panel_quick_add': {
+        const ev = {
+          id: 'ev_' + (++seq), calendarId: 'primary', calendarSummary: 'Alex Chen', calendarColor: '#039be5', canWrite: true,
+          summary: args.text, description: 'Created via Quick Add demo', location: '', status: 'confirmed', eventType: 'default', allDay: false,
+          start: isoOffset(0, 17, 0), end: isoOffset(0, 18, 0), displayEndDate: '', timeZone: 'Asia/Shanghai',
+          htmlLink: 'https://calendar.google.com/', meetLink: '', conferenceName: '', colorId: '', color: '#039be5',
+          organizer: { email: demoAccount.email, displayName: demoAccount.name, self: true },
+          attendees: [], selfResponseStatus: '', recurrence: [], recurringEventId: '', reminders: { useDefault: true, overrides: [] },
+        };
+        events.push(ev);
+        return { ok: true, event: ev };
+      }
+      case 'panel_update_event': {
+        const ev = events.find(x => x.id === args.eventId);
+        if (ev){
+          if (args.summary !== undefined) ev.summary = args.summary;
+          if (args.description !== undefined) ev.description = args.description;
+          if (args.location !== undefined) ev.location = args.location;
+          if (args.allDay !== undefined) ev.allDay = Boolean(args.allDay);
+          if (args.start !== undefined) ev.start = args.start;
+          if (args.end !== undefined){ ev.end = args.end; if (ev.allDay) ev.displayEndDate = args.end; }
+          if (args.colorId !== undefined){ ev.colorId = args.colorId; ev.color = EVENT_COLORS[args.colorId] || ev.calendarColor; }
+          if (args.addMeetLink && !ev.meetLink) ev.meetLink = 'https://meet.google.com/new-meet-demo';
+        }
+        return { ok: true, event: ev };
+      }
+      case 'panel_delete_event': {
+        events = events.filter(x => x.id !== args.eventId);
+        return { ok: true, deleted: true };
+      }
+      case 'panel_rsvp_event': {
+        const ev = events.find(x => x.id === args.eventId);
+        if (ev){
+          ev.selfResponseStatus = args.responseStatus;
+          const selfAtt = ev.attendees.find(a => a.self);
+          if (selfAtt) selfAtt.responseStatus = args.responseStatus;
+        }
+        return { ok: true, event: ev };
+      }
+      case 'panel_set_preferences': {
+        if (args.weekStartsOn === 0 || args.weekStartsOn === 1) weekStartsOn = args.weekStartsOn;
+        if (args.defaultView) defaultView = args.defaultView;
+        return { ok: true, weekStartsOn, defaultView };
+      }
+      case 'panel_get_context_payload': {
+        if (args.kind === 'agenda'){
+          return { ok: true, id: 'agenda:demo', label: args.label || 'Schedule', text: `Demo schedule snapshot (${events.length} events)` };
+        }
+        const ev = events.find(x => x.id === args.eventId);
+        return { ok: true, id: `${args.calendarId}:${args.eventId}`, label: ev?.summary || 'Event', text: `Event: ${ev?.summary || ''}` };
+      }
+      case 'panel_sign_in_token':
+      case 'panel_start_oauth': {
+        signedIn = true;
+        return { ok: true, pendingOAuth: { status: 'completed', authUrl: 'https://accounts.google.com/' }, auth: authPayload() };
+      }
+      case 'panel_poll_oauth':
+        return { ok: true, status: 'completed', signedIn: true, account: demoAccount };
+      case 'panel_sign_out':
+        signedIn = false;
+        return { ok: true, auth: authPayload() };
+      default:
+        return { ok: true };
+    }
+  }
+
+  function pushHostContext(){
+    document.documentElement.dataset.theme = theme;
+    iframe.contentWindow?.postMessage({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/host-context-changed',
+      params: { theme, locale: lang },
+    }, '*');
+  }
+
+  function pushToolState(){
+    iframe.contentWindow?.postMessage({
+      jsonrpc: '2.0',
+      method: 'ui/notifications/tool-result',
+      params: { content: [{ type: 'text', text: JSON.stringify(statePayload()) }] },
+    }, '*');
+  }
+
+  window.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== '2.0') return;
+    if (msg.method === 'ui/initialize'){
+      iframe.contentWindow?.postMessage({
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: { hostContext: { theme, locale: lang } },
+      }, '*');
+      setTimeout(pushToolState, 60);
+    } else if (msg.method === 'tools/call'){
+      const out = handlePanelTool(msg.params?.name, msg.params?.arguments || {});
+      iframe.contentWindow?.postMessage({
+        jsonrpc: '2.0',
+        id: msg.id,
+        result: { content: [{ type: 'text', text: JSON.stringify(out) }] },
+      }, '*');
+    } else if (msg.method === 'ui/update-model-context'){
+      iframe.contentWindow?.postMessage({ jsonrpc: '2.0', id: msg.id, result: { ok: true } }, '*');
+      ctxToast.textContent = msg.params?.remove
+        ? `Host context removed: ${msg.params.id}`
+        : `Attached to Larry context: ${msg.params?.label || msg.params?.id}`;
+      ctxToast.classList.add('show');
+      clearTimeout(ctxToast._t);
+      ctxToast._t = setTimeout(() => ctxToast.classList.remove('show'), 2600);
+    } else if (msg.method === 'ui/open-link'){
+      iframe.contentWindow?.postMessage({ jsonrpc: '2.0', id: msg.id, result: { ok: true } }, '*');
+      ctxToast.textContent = `Open external link: ${msg.params?.url}`;
+      ctxToast.classList.add('show');
+      clearTimeout(ctxToast._t);
+      ctxToast._t = setTimeout(() => ctxToast.classList.remove('show'), 2600);
+    }
+  });
+
+  function wireSeg(segId, onPick){
+    const seg = document.getElementById(segId);
+    seg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      seg.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      onPick(btn);
+    });
+  }
+  wireSeg('widthSeg', (b) => { frameBox.style.width = b.dataset.w + 'px'; });
+  wireSeg('themeSeg', (b) => { theme = b.dataset.theme; pushHostContext(); });
+  wireSeg('langSeg', (b) => { lang = b.dataset.lang; pushHostContext(); });
+  wireSeg('authSeg', (b) => { signedIn = b.dataset.auth === 'in'; pushToolState(); });
+})();
+</script>
+</body>
+</html>
