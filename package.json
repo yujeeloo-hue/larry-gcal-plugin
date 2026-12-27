@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Google Calendar plugin for Larry Agent: Google Calendar-style Third Pane UI (schedule, day, week, month views, event editor, RSVP, multi-calendar filter) and Calendar MCP tools with Desktop OAuth 2.0 PKCE Loopback sign-in.",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "check": "node scripts/check-bundle.mjs",
